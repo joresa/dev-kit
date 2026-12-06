@@ -12,7 +12,9 @@
 #  6. AI setup: Copilot mirrors, `kit skills` from a local source repo, `kit mcp`, catalogs
 #  7. Claude Code plugin marketplace is valid and up to date with the packs
 #  8. pre-push hook: bootstrap push of the default branch allowed once, refused afterwards
-#  9. privacy scan: no email addresses, GitHub Project IDs or private terms in shipped content
+#  9. day-one steps: printed by init, written to docs/FIRST_STEPS.md, pack-scoped, tracked by doctor;
+#     `make help` groups targets by pack
+# 10. privacy scan: no email addresses, GitHub Project IDs or private terms in shipped content
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -125,6 +127,26 @@ if "$KIT" init "$d" --name "Hub Opt" --repo test-owner/hub-opt --hub artifact > 
 else bad "init --hub artifact"; fi
 rejects_bad_hub() { ! "$KIT" init "$WORK/hubbad" --name X --repo a/b --hub ftp; }
 check "--hub rejects unknown targets" rejects_bad_hub
+
+echo "▶ day-one steps"
+d="$WORK/steps"
+"$KIT" init "$d" --name "Steps Test" --repo test-owner/steps-test --packs core > "$WORK/steps-init.log" 2>&1
+check "init prints the numbered first steps" grep -q '^  1\. ' "$WORK/steps-init.log"
+check "docs/FIRST_STEPS.md is installed" test -f "$d/docs/FIRST_STEPS.md"
+check "core-only project lists no workflow step" bash -c "! grep -q 'board-setup' '$d/docs/FIRST_STEPS.md'"
+"$KIT" add workflow --project "$d" > /dev/null 2>&1
+check "adding workflow adds its steps" grep -q 'make board-setup' "$d/docs/FIRST_STEPS.md"
+doctor_out() { "$KIT" doctor --project "$d" 2>&1 || true; }
+check "doctor: commit step open before the first commit" bash -c "$(declare -f doctor_out); d='$d'; KIT='$KIT'; doctor_out | grep -q '☐ Commit the installed files'"
+git -C "$d" add -A && git -C "$d" commit -qm "initial"
+check "doctor: commit step done after the first commit" bash -c "$(declare -f doctor_out); d='$d'; KIT='$KIT'; doctor_out | grep -q '✅ Commit the installed files'"
+git -C "$d" remote add origin https://example.invalid/test-owner/steps-test.git
+check "doctor: repository step done once origin exists" bash -c "$(declare -f doctor_out); d='$d'; KIT='$KIT'; doctor_out | grep -q '✅ Create the repository'"
+echo 'CHECK_CMD = true' >> "$d/Makefile"; echo 'TEST_CMD = true' >> "$d/Makefile"
+check "doctor: commands step done once CHECK_CMD and TEST_CMD are set" bash -c "$(declare -f doctor_out); d='$d'; KIT='$KIT'; doctor_out | grep -q '✅ Set the three make commands'"
+jq '.vars.BOARD_NUMBER = "7"' "$d/.kit/kit.json" > "$d/.kit/kit.json.tmp" && mv "$d/.kit/kit.json.tmp" "$d/.kit/kit.json"
+check "doctor: board step done once BOARD_NUMBER is set" bash -c "$(declare -f doctor_out); d='$d'; KIT='$KIT'; doctor_out | grep -q '✅ Create the GitHub Project board'"
+check "make help groups targets under the pack's name" bash -c "make -C '$d' help | grep -q 'workflow'"
 
 echo "▶ AI setup"
 d="$WORK/ai"

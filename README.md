@@ -14,8 +14,14 @@ git clone https://github.com/joresa/dev-kit ~/dev-kit
 ~/dev-kit/bin/kit init my-app --name "My App" --repo me/my-app \
   --packs workflow,agents,testing,db-safety,guards,cicd-actions,release,hub \
   --mcp context7,playwright --skills skill-creator
-cd my-app && make help
+cd my-app && cat docs/FIRST_STEPS.md
 ```
+
+`kit init` ends by printing the day-one steps: set the three make commands, commit, create and
+protect the repository, run `make board-setup`, open the first issue with `/new-issue` and ship it
+with `/ship-issue`. The same list is installed as `docs/FIRST_STEPS.md`, a pack's steps appear only
+when that pack is installed, and `kit doctor` marks which are still open. `make help` lists every
+target, grouped by pack.
 
 ## What you get
 
@@ -104,7 +110,7 @@ against the code, and reference pages, all in one place, reviewed in PRs like co
 | `kit init <dir> --name … --repo owner/repo [--packs …] [--board N]` | Installs into a new or existing repository |
 | `kit add <pack>` | Adds a pack (and its dependencies) to an installed project |
 | `kit update` | Brings in newer pack files. Your edits are kept, and conflicts are written as `*.kit-new` |
-| `kit doctor` | Checks tools, instruction sync, Copilot mirrors, placeholders and hooks |
+| `kit doctor` | Checks tools, instruction sync, Copilot mirrors, placeholders and hooks, and shows which day-one steps are still open |
 | `kit skills list \| add \| update \| remove <name>` | Third-party skills, fetched from their repository at a pinned commit |
 | `kit mcp list \| add <name>` | Adds MCP servers to `.mcp.json` (`kit init --mcp` does it at install) |
 

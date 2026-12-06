@@ -5,6 +5,16 @@ versioning: [SemVer](https://semver.org/).
 
 ## [0.3.1] — unreleased
 
+### Added
+- **Day-one checklist.** `kit init` ends by printing an ordered list of first steps (set the make
+  commands, commit, create and protect the repository, `make board-setup`, `/new-issue`,
+  `/ship-issue`) and installs it as `docs/FIRST_STEPS.md`. Packs ship their steps in
+  `first-steps.json`, so a step appears only when its pack is installed, and `kit doctor` marks
+  each step done or open.
+
+### Changed
+- **`make help` groups targets by pack** instead of one alphabetical list.
+
 ### Fixed
 - **A new project can publish its first commit.** The core pre-push hook refused every push of
   the default branch, including the first one to an empty remote, so the only way to bootstrap a

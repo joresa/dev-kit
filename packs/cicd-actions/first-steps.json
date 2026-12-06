@@ -1,0 +1,4 @@
+[
+  { "id": "required-check", "check": "none",
+    "text": "After `CI result` has run once on a pull request, require it on `{{DEFAULT_BRANCH}}` in Settings → Branches (a check can only be picked once it has run)." }
+]
