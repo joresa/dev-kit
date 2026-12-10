@@ -6,6 +6,9 @@ this file only covers changing dev-kit.
 - Read [docs/PACK_AUTHORING.md](docs/PACK_AUTHORING.md) before adding or changing a pack, and
   [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing `bin/kit`.
 - **Issue first.** Branches are `<type>/<issue>-<slug>`; one issue, one branch, one PR, `Closes #N`.
+- **Review before the PR.** Review the branch diff (`git diff main...HEAD`, `/code-review` when
+  available) before opening a pull request, fix what it finds, and post the result on the PR: a
+  recorded review is the gate this kit gives every project. People: see [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Public repository.** Nothing from any private project: no product names, people, emails,
   hostnames, domains, GitHub Project/field/option IDs, issue or ADR numbers, incident stories.
   Explain a rule with one line of *why*. `tests/run.sh` scans for emails and Project IDs; put any

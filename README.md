@@ -119,6 +119,7 @@ scripts use Node 18+, which Claude Code already requires.
 - [How dev-kit works](docs/ARCHITECTURE.md): install, update and the contract between packs
 - [Writing a pack](docs/PACK_AUTHORING.md)
 - [Changelog](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md)
 
 ## Roadmap
 

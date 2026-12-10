@@ -178,7 +178,7 @@ if [[ -f "$ROOT/.claude-plugin/marketplace.json" ]]; then
   done < <(jq -r '.plugins[].source' "$ROOT/.claude-plugin/marketplace.json")
   out="$WORK/plugins"
   if bash "$ROOT/tools/build-plugins.sh" "$out" > "$WORK/plugins.log" 2>&1; then
-    check "plugins/ is up to date with the packs (tools/build-plugins.sh)" diff -r "$ROOT/plugins" "$out"
+    check "plugins/ is up to date with the packs (tools/build-plugins.sh)" diff -r -x .DS_Store "$ROOT/plugins" "$out"
   else bad "tools/build-plugins.sh"; cat "$WORK/plugins.log"; fi
   if command -v claude >/dev/null 2>&1; then
     check "claude plugin validate ." claude plugin validate "$ROOT"
@@ -326,7 +326,7 @@ check "… and says why" grep -q 'needs a paid GitHub plan' "$WORK/rs.log"
 check "bad option values are rejected" no_rs reviews=many
 
 echo "▶ privacy scan"
-scan_paths=("$ROOT/packs" "$ROOT/docs" "$ROOT/README.md" "$ROOT/bin" "$ROOT/catalog" "$ROOT/plugins" "$ROOT/tools" "$ROOT/.claude-plugin")
+scan_paths=("$ROOT/packs" "$ROOT/docs" "$ROOT/README.md" "$ROOT/bin" "$ROOT/catalog" "$ROOT/plugins" "$ROOT/tools" "$ROOT/.claude-plugin" "$ROOT/.github" "$ROOT/CONTRIBUTING.md" "$ROOT/CLAUDE.md")
 emails="$(grep -rnoIE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' "${scan_paths[@]}" \
   | grep -vE '@(example\.(com|org)|anthropic\.com|users\.noreply\.github\.com)' || true)"
 if [[ -z "$emails" ]]; then ok "no real email addresses"; else bad "email addresses found:"; echo "$emails"; fi
