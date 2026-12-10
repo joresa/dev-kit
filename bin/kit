@@ -355,6 +355,11 @@ cmd_doctor() {
   for t in git jq gh node; do
     if command -v "$t" >/dev/null 2>&1; then info "✅ $t"; else warn "$t not found"; ok=1; fi
   done
+  # The bash that `env` resolves, not the one running kit: the project's scripts/kit/*.sh use it.
+  local bash_major
+  bash_major="$(bash -c 'echo "${BASH_VERSINFO[0]}"' 2>/dev/null || true)"
+  if [[ "$bash_major" =~ ^[0-9]+$ ]] && ((bash_major >= 4)); then info "✅ bash $bash_major on PATH"
+  else warn "bash on PATH is ${bash_major:-missing}, the kit's scripts need 4+ (macOS ships 3.2): brew install bash, and keep Homebrew's bin before /bin on PATH"; ok=1; fi
   local f
   for f in "${INSTRUCTION_FILES[@]:1}"; do
     if cmp -s "$dir/CLAUDE.md" "$dir/$f"; then info "✅ $f in sync with CLAUDE.md"
