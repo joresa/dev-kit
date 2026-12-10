@@ -30,6 +30,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
+      # The action hides the API's answer, so a refused key shows up as a bare failure. This asks
+      # the API for one token first and prints why it said no (bad key, no credit, …).
+      - name: API key check
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then echo "::error::The ANTHROPIC_API_KEY secret is empty or not set."; exit 1; fi
+          code="$(curl -sS -o "$RUNNER_TEMP/api.json" -w '%{http_code}' https://api.anthropic.com/v1/messages \
+            -H "x-api-key: $ANTHROPIC_API_KEY" -H "anthropic-version: 2023-06-01" -H "content-type: application/json" \
+            -d '{"model":"claude-haiku-5-5","max_tokens":1,"messages":[{"role":"user","content":"ok"}]}')"
+          if [ "$code" = 200 ]; then echo "API key accepted."; exit 0; fi
+          echo "::error::The Anthropic API refused the key: HTTP $code, $(jq -r '"\(.error.type // "unknown"): \(.error.message // "no message")"' "$RUNNER_TEMP/api.json")"
+          exit 1
       - uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}

@@ -53,5 +53,7 @@ it, so install it if you touch a shell script. macOS ships bash 3.2:
   Project IDs. The maintainer's list of extra private terms comes from a repository secret, and
   GitHub does not pass secrets to pull requests from forks, so that part does not run there. The
   maintainer reads the diff of every fork pull request for private terms before merging.
+- **The automatic review does not run on forks either**, for the same reason: it needs a secret.
+  The maintainer runs the review on a fork pull request by hand and posts the result.
 - Pull requests are squash-merged, so the pull request title becomes the commit message: write it
   as `<type>: <what changed>`.
