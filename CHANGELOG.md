@@ -3,6 +3,14 @@
 All notable changes to dev-kit. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning: [SemVer](https://semver.org/).
 
+## [0.4.2] — unreleased
+
+### Fixed
+- **db-safety: the Copilot fallback scan cannot lose a match.** Without Node, `guard-tool.sh`
+  piped the payload into `grep -q` under `pipefail`, where an early match can be reported as a
+  failure and the destructive command is not denied. It now reads the payload without a pipe.
+  Found by shellcheck 0.12 (SC2337).
+
 ## [0.4.1] — unreleased
 
 ### Fixed

@@ -1,6 +1,6 @@
 {
   "name": "devkit-guards",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Safety hooks for AI agents: blocks destructive shell and database commands and stops secrets being written to files",
   "author": {
     "name": "dev-kit contributors"

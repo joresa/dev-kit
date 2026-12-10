@@ -43,7 +43,7 @@ if command -v shellcheck >/dev/null 2>&1; then
 else
   echo "  (shellcheck not installed — syntax check only)"
   for f in "${shells[@]}"; do
-    if head -1 "$f" | grep -q bash; then check "bash -n ${f#"$ROOT"/}" bash -n "$f"
+    if [[ "$(head -1 "$f")" == *bash* ]]; then check "bash -n ${f#"$ROOT"/}" bash -n "$f"
     else check "sh -n ${f#"$ROOT"/}" sh -n "$f"; fi
   done
 fi
