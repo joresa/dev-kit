@@ -10,22 +10,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
+      - uses: actions/checkout@v4
       - env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           curl -fsSL https://claude.ai/install.sh | bash -s 2.1.337 >/dev/null 2>&1
           export PATH="$HOME/.local/bin:$PATH"
-          claude --version
-          mkdir empty && cd empty
           try() { # try <label> [claude args...]
             label="$1"; shift
-            claude -p "Say ok" --output-format json --debug "$@" > out.json 2> debug.log || true
-            echo "== $label: $(jq -r '"is_error=\(.is_error) result=\(.result | tostring | .[0:120]) cost=\(.total_cost_usd) models=\(.modelUsage | keys | join(","))"' out.json 2>/dev/null || head -c 300 out.json)"
-            grep -hiE "credit|billing|anthropic-beta|betas|\[ERROR\]|status.?[:=] ?4[0-9][0-9]|/v1/[a-z/_]+" debug.log ~/.claude/debug/* 2>/dev/null | cut -c1-260 | sort -u | head -12 || true
+            claude -p "Say ok" --output-format json --debug "$@" > "$RUNNER_TEMP/out.json" 2> "$RUNNER_TEMP/debug.log" || true
+            echo "== $label: $(jq -r '"is_error=\(.is_error) result=\(.result | tostring | .[0:100]) cost=\(.total_cost_usd)"' "$RUNNER_TEMP/out.json" 2>/dev/null || head -c 300 "$RUNNER_TEMP/out.json")"
+            grep -hiE "credit|billing|status.?[:=] ?4[0-9][0-9]|workspace|\[ERROR\]" "$RUNNER_TEMP/debug.log" ~/.claude/debug/* 2>/dev/null | cut -c1-260 | sort -u | head -8 || true
             rm -rf ~/.claude/debug
           }
-          try "default"
-          try "haiku" --model claude-haiku-5-5
-          try "sonnet" --model claude-sonnet-5-5
-          try "opus" --model claude-opus-5-5
-          try "opus, permission-mode default" --model claude-opus-5-5 --permission-mode default
+          try "A repo dir, default"
+          try "B permission-mode auto" --permission-mode auto
+          try "C opus + allowedTools" --model claude-opus-5-5 --allowedTools "Bash(gh pr diff:*)"
+          ( export ANTHROPIC_BASE_URL= ANTHROPIC_CUSTOM_HEADERS= ; try "D empty BASE_URL and CUSTOM_HEADERS" )
+          ( export ANTHROPIC_WORKSPACE_ID= ANTHROPIC_ORGANIZATION_ID= ANTHROPIC_FEDERATION_RULE_ID= ANTHROPIC_SERVICE_ACCOUNT_ID= ANTHROPIC_OIDC_AUDIENCE= ; try "E empty WORKSPACE/ORG/FEDERATION ids" )
+          ( export CLAUDE_CODE_OAUTH_TOKEN= CLAUDE_CODE_USE_BEDROCK= CLAUDE_CODE_USE_VERTEX= CLAUDE_CODE_USE_FOUNDRY= AWS_BEARER_TOKEN_BEDROCK= ; try "F empty OAUTH/provider flags" )
+          ( export CLAUDE_CODE_ENTRYPOINT=claude-code-github-action GITHUB_ACTIONS=true ; try "G entrypoint github action" )
