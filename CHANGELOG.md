@@ -3,6 +3,15 @@
 All notable changes to dev-kit. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning: [SemVer](https://semver.org/).
 
+## [0.4.1] — unreleased
+
+### Fixed
+- **A stock Mac gets a clear message instead of a syntax error.** The scripts a project receives
+  in `scripts/kit/` (`workflow-board.sh`, `workflow-repo.sh`, `workflow-worktree.sh`,
+  `release-bump.sh`) now start with the same bash 4 guard as `bin/kit`, so a teammate on macOS's
+  bash 3.2 is told to `brew install bash`.
+- **`kit doctor` checks the bash on `PATH`** and fails with the fix when it is older than 4.
+
 ## [0.4.0] — unreleased
 
 ### Added

@@ -29,6 +29,11 @@
 # Needs: gh (authenticated, with the `project` scope: gh auth refresh -s project), jq, git.
 set -euo pipefail
 
+# Arrays and string operations below need bash 4; macOS ships 3.2, where they fail with a syntax error.
+if ((BASH_VERSINFO[0] < 4)); then
+  echo "❌ $(basename "$0") needs bash 4+ (macOS ships 3.2): brew install bash" >&2; exit 1
+fi
+
 LIFECYCLE=("Backlog" "Refinement" "Design" "Arch Review" "QA Scenarios" "Ready for Dev" "In Progress" "QA in Progress" "Manual QA" "Done")
 LIFECYCLE_DESC=(
   "Captured, not yet triaged into work"
