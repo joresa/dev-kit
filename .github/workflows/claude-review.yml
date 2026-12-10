@@ -1,0 +1,61 @@
+name: claude-review
+
+# Reviews a pull request against the rules in CLAUDE.md and posts the findings on it.
+# Advice only: this is not a required check, so a failed or skipped review never blocks a merge.
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    name: review
+    # Branches of this repository only. GitHub does not pass secrets to a pull request from a
+    # fork, so the job could not run there. Never switch this workflow to pull_request_target to
+    # get around that: it would run with the API key next to code the maintainer has not read.
+    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # The job's own token, scoped by the permissions above, so no GitHub App is needed.
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            Review this pull request. The branch is checked out in the working directory.
+            Read CLAUDE.md first: it holds this repository's rules. Read the diff with
+            `gh pr diff` and the description with `gh pr view`.
+
+            Report, most serious first:
+            1. Bugs: behaviour that is wrong, with the input that shows it.
+            2. Broken CLAUDE.md rules: anything private in a public repository (product names,
+               people, emails, hostnames, domains, GitHub Project IDs, issue or ADR numbers from
+               another project), a framework named outside a `stack-*` pack, a new dependency in
+               the tooling, a changed `bin/kit` behaviour without a test in `tests/run.sh`, a
+               pack script without a `node:test` suite, a change to what a project receives
+               without a `VERSION` bump and a `CHANGELOG.md` entry.
+            3. Shell problems in bash scripts: unquoted expansions, bash 4 syntax without the
+               version guard, commands that differ between Linux and macOS.
+
+            Report only what you have checked in the code. Skip style and praise. Put each
+            finding on its line with an inline comment, then post one summary comment with
+            `gh pr comment`. If you find nothing, post one comment that says so.
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
