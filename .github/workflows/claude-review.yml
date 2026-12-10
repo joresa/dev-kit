@@ -51,6 +51,7 @@ jobs:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # The job's own token, scoped by the permissions above, so no GitHub App is needed.
           github_token: ${{ secrets.GITHUB_TOKEN }}
+          show_full_output: true # TEMPORARY: diagnosing the first runs
           prompt: |
             REPO: ${{ github.repository }}
             PR NUMBER: ${{ github.event.pull_request.number }}
