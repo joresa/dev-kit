@@ -25,7 +25,9 @@ fi
 
 # Fallback: coarse scan of the raw payload for the irreversible forms.
 deny_re='prisma[[:space:]]+db[[:space:]]+push.*--(accept-data-loss|force-reset)|prisma[[:space:]]+migrate[[:space:]]+reset|(^|[^[:alnum:]_-])dropdb[[:space:]]|DROP[[:space:]]+(DATABASE|SCHEMA|TABLE)|TRUNCATE|db:(drop|reset|purge|schema:load)|manage\.py[[:space:]]+(flush|reset_db)|downgrade[[:space:]]+base|migrate:rollback.*--all|schema:drop|drizzle-kit[[:space:]]+drop|supabase[[:space:]]+db[[:space:]]+reset|FLUSH(ALL|DB)'
-if printf '%s' "$input" | grep -qiE "$deny_re"; then
+# A here-string, not a pipe: under pipefail a pipe into `grep -q` can report failure on a match,
+# and a lost match here would let the command through.
+if grep -qiE "$deny_re" <<<"$input"; then
   printf '%s\n' '{"permissionDecision":"deny","permissionDecisionReason":"[db-safety] Node is not available to analyse this command and it mentions an irreversible database operation. Ask the user to run it themselves."}'
 fi
 exit 0
