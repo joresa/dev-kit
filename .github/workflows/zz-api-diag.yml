@@ -8,23 +8,24 @@ jobs:
   diag:
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          try() { # try <label> <model> <max_tokens> [extra curl args...]
-            label="$1"; model="$2"; max="$3"; shift 3
-            code="$(curl -sS -o out.json -w '%{http_code}' https://api.anthropic.com/v1/messages \
-              -H "x-api-key: $ANTHROPIC_API_KEY" -H "anthropic-version: 2023-06-01" -H "content-type: application/json" "$@" \
-              -d "{\"model\":\"$model\",\"max_tokens\":$max,\"messages\":[{\"role\":\"user\",\"content\":\"Say ok\"}]}")"
-            echo "$label: HTTP $code $(jq -r 'if .error then "\(.error.type): \(.error.message)" else "ok, stop=\(.stop_reason) model=\(.model)" end' out.json | cut -c1-200)"
+          curl -fsSL https://claude.ai/install.sh | bash -s 2.1.337 >/dev/null 2>&1
+          export PATH="$HOME/.local/bin:$PATH"
+          claude --version
+          mkdir empty && cd empty
+          try() { # try <label> [claude args...]
+            label="$1"; shift
+            claude -p "Say ok" --output-format json --debug "$@" > out.json 2> debug.log || true
+            echo "== $label: $(jq -r '"is_error=\(.is_error) result=\(.result | tostring | .[0:120]) cost=\(.total_cost_usd) models=\(.modelUsage | keys | join(","))"' out.json 2>/dev/null || head -c 300 out.json)"
+            grep -hiE "credit|billing|anthropic-beta|betas|\[ERROR\]|status.?[:=] ?4[0-9][0-9]|/v1/[a-z/_]+" debug.log ~/.claude/debug/* 2>/dev/null | cut -c1-260 | sort -u | head -12 || true
+            rm -rf ~/.claude/debug
           }
-          echo "key length: ${#ANTHROPIC_API_KEY}"
-          try "haiku max 5" claude-haiku-5-5 5
-          try "sonnet max 5" claude-sonnet-5-5 5
-          try "opus max 5" claude-opus-5-5 5
-          try "opus max 32000" claude-opus-5-5 32000
-          try "opus max 64000" claude-opus-5-5 64000
-          code="$(curl -sS -o out.json -w '%{http_code}' https://api.anthropic.com/v1/models -H "x-api-key: $ANTHROPIC_API_KEY" -H "anthropic-version: 2023-06-01")"
-          echo "models list: HTTP $code $(jq -r 'if .error then "\(.error.type): \(.error.message)" else "\(.data | length) models" end' out.json)"
+          try "default"
+          try "haiku" --model claude-haiku-5-5
+          try "sonnet" --model claude-sonnet-5-5
+          try "opus" --model claude-opus-5-5
+          try "opus, permission-mode default" --model claude-opus-5-5 --permission-mode default
