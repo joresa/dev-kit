@@ -23,6 +23,9 @@ jobs:
     if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # One place for the model: the key check asks for the same one the review uses.
+      REVIEW_MODEL: claude-opus-5-5
     permissions:
       contents: read
       pull-requests: write
@@ -39,9 +42,9 @@ jobs:
           if [ -z "$ANTHROPIC_API_KEY" ]; then echo "::error::The ANTHROPIC_API_KEY secret is empty or not set."; exit 1; fi
           code="$(curl -sS -o "$RUNNER_TEMP/api.json" -w '%{http_code}' https://api.anthropic.com/v1/messages \
             -H "x-api-key: $ANTHROPIC_API_KEY" -H "anthropic-version: 2023-06-01" -H "content-type: application/json" \
-            -d '{"model":"claude-haiku-5-5","max_tokens":1,"messages":[{"role":"user","content":"ok"}]}')"
-          if [ "$code" = 200 ]; then echo "API key accepted."; exit 0; fi
-          echo "::error::The Anthropic API refused the key: HTTP $code, $(jq -r '"\(.error.type // "unknown"): \(.error.message // "no message")"' "$RUNNER_TEMP/api.json")"
+            -d "{\"model\":\"$REVIEW_MODEL\",\"max_tokens\":1,\"messages\":[{\"role\":\"user\",\"content\":\"ok\"}]}")"
+          if [ "$code" = 200 ]; then echo "API key accepted for $REVIEW_MODEL."; exit 0; fi
+          echo "::error::The Anthropic API refused the request for $REVIEW_MODEL: HTTP $code, $(jq -r '"\(.error.type // "unknown"): \(.error.message // "no message")"' "$RUNNER_TEMP/api.json")"
           exit 1
       - uses: anthropics/claude-code-action@v1
         with:
@@ -71,4 +74,5 @@ jobs:
             finding on its line with an inline comment, then post one summary comment with
             `gh pr comment`. If you find nothing, post one comment that says so.
           claude_args: |
+            --model ${{ env.REVIEW_MODEL }}
             --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
