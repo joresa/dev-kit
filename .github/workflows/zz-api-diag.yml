@@ -1,0 +1,30 @@
+name: zz-api-diag
+# TEMPORARY: removed before this pull request is merged.
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  diag:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          try() { # try <label> <model> <max_tokens> [extra curl args...]
+            label="$1"; model="$2"; max="$3"; shift 3
+            code="$(curl -sS -o out.json -w '%{http_code}' https://api.anthropic.com/v1/messages \
+              -H "x-api-key: $ANTHROPIC_API_KEY" -H "anthropic-version: 2023-06-01" -H "content-type: application/json" "$@" \
+              -d "{\"model\":\"$model\",\"max_tokens\":$max,\"messages\":[{\"role\":\"user\",\"content\":\"Say ok\"}]}")"
+            echo "$label: HTTP $code $(jq -r 'if .error then "\(.error.type): \(.error.message)" else "ok, stop=\(.stop_reason) model=\(.model)" end' out.json | cut -c1-200)"
+          }
+          echo "key length: ${#ANTHROPIC_API_KEY}"
+          try "haiku max 5" claude-haiku-5-5 5
+          try "sonnet max 5" claude-sonnet-5-5 5
+          try "opus max 5" claude-opus-5-5 5
+          try "opus max 32000" claude-opus-5-5 32000
+          try "opus max 64000" claude-opus-5-5 64000
+          code="$(curl -sS -o out.json -w '%{http_code}' https://api.anthropic.com/v1/models -H "x-api-key: $ANTHROPIC_API_KEY" -H "anthropic-version: 2023-06-01")"
+          echo "models list: HTTP $code $(jq -r 'if .error then "\(.error.type): \(.error.message)" else "\(.data | length) models" end' out.json)"
