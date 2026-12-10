@@ -22,6 +22,11 @@
 # Needs: gh (authenticated, admin on the repository), jq, git.
 set -euo pipefail
 
+# Arrays and string operations below need bash 4; macOS ships 3.2, where they fail with a syntax error.
+if ((BASH_VERSINFO[0] < 4)); then
+  echo "❌ $(basename "$0") needs bash 4+ (macOS ships 3.2): brew install bash" >&2; exit 1
+fi
+
 RULESET_NAME="dev-kit: default branch"
 CI_WORKFLOW=".github/workflows/ci.yml"
 CI_CHECK="CI result"

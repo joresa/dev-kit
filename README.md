@@ -111,7 +111,9 @@ against the code, and reference pages, all in one place, reviewed in PRs like co
 | `kit skills list \| add \| update \| remove <name>` | Third-party skills, fetched from their repository at a pinned commit |
 | `kit mcp list \| add <name>` | Adds MCP servers to `.mcp.json` (`kit init --mcp` does it at install) |
 
-Requirements: bash 4+, git, jq. The workflow pack also needs the GitHub CLI (`gh`); pack
+Requirements: bash 4+, git, jq. macOS ships bash 3.2: run `brew install bash` once (Homebrew puts
+it ahead of `/bin` on `PATH`); everyone who runs the project's `make` targets needs it, and
+`kit doctor` checks it. The workflow pack also needs the GitHub CLI (`gh`); pack
 scripts use Node 18+, which Claude Code already requires.
 
 ## Docs

@@ -20,6 +20,11 @@
 # Everything else is reported and left alone. Without an authenticated `gh` it only reports.
 set -euo pipefail
 
+# Arrays and string operations below need bash 4; macOS ships 3.2, where they fail with a syntax error.
+if ((BASH_VERSINFO[0] < 4)); then
+  echo "❌ $(basename "$0") needs bash 4+ (macOS ships 3.2): brew install bash" >&2; exit 1
+fi
+
 TYPES="feature fix docs refactor chore enhancement test"
 
 die()  { printf '❌ %s\n' "$*" >&2; exit 1; }

@@ -13,7 +13,9 @@
 #  7. Claude Code plugin marketplace is valid and up to date with the packs
 #  8. pre-push hook: bootstrap push of the default branch allowed once, refused afterwards
 #  9. repo-setup against a fake gh: dry run, apply, idempotence, hand-made rules kept, doctor
-# 10. privacy scan: no email addresses, GitHub Project IDs or private terms in shipped content
+# 10. bash 4 guard: every scripts/kit/*.sh a project receives refuses bash 3 with a clear message,
+#     and `kit doctor` checks the bash on PATH
+# 11. privacy scan: no email addresses, GitHub Project IDs or private terms in shipped content
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -324,6 +326,31 @@ touch "$state/plan-refusal"
 check "a plan refusal stops the run" no_rs apply=1
 check "… and says why" grep -q 'needs a paid GitHub plan' "$WORK/rs.log"
 check "bad option values are rejected" no_rs reviews=many
+
+echo "▶ bash 4 guard"
+mapfile -t kit_scripts < <(find "$ROOT/packs" -path '*/files/scripts/kit/*.sh' | sort)
+for f in "${kit_scripts[@]}"; do
+  check "guard in ${f#"$ROOT"/}" grep -q 'BASH_VERSINFO\[0\] < 4' "$f"
+done
+# Running the guard needs a bash 3, which only macOS has (/bin/bash); elsewhere the check above stands.
+if [[ -x /bin/bash ]] && (($(/bin/bash -c 'echo "${BASH_VERSINFO[0]}"') < 4)); then
+  for f in "${kit_scripts[@]}"; do
+    rc=0; out="$(/bin/bash "$f" 2>&1)" || rc=$?
+    if [[ $rc -eq 1 && "$out" == *"needs bash 4+"* && "$out" != *"syntax error"* ]]; then ok "bash 3 gets the message from ${f##*/}"
+    else bad "bash 3 gets the message from ${f##*/} (exit $rc): $out"; fi
+  done
+else
+  echo "  (no bash 3 on this machine — the guard is not run)"
+fi
+d="$WORK/bashguard"
+"$KIT" init "$d" --name "Bash Test" --repo test-owner/bash-test --packs core > /dev/null 2>&1
+check "kit doctor accepts the bash on PATH" bash -c "'$KIT' doctor --project '$d' 2>&1 | grep -q '✅ bash [0-9]* on PATH'"
+oldbash="$WORK/oldbash"; mkdir -p "$oldbash"
+printf '#!/bin/sh\necho 3\n' > "$oldbash/bash"; chmod +x "$oldbash/bash"
+# kit itself runs on the real bash; only the `bash` it finds on PATH is the old one
+check "kit doctor warns about bash 3 on PATH" bash -c "PATH='$oldbash:$PATH' '$BASH' '$KIT' doctor --project '$d' 2>&1 | grep -q 'bash on PATH is 3'"
+doctor_fails() { ! PATH="$oldbash:$PATH" "$BASH" "$KIT" doctor --project "$d" > /dev/null 2>&1; }
+check "kit doctor exits non-zero with bash 3 on PATH" doctor_fails
 
 echo "▶ privacy scan"
 scan_paths=("$ROOT/packs" "$ROOT/docs" "$ROOT/README.md" "$ROOT/bin" "$ROOT/catalog" "$ROOT/plugins" "$ROOT/tools" "$ROOT/.claude-plugin")

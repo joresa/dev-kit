@@ -60,7 +60,9 @@ Packs never call stack-specific commands. They rely on:
   No project node IDs, field IDs or option IDs are ever written into a file.
 - **Git hooks** — add executable scripts to `.githooks/pre-commit.d/` or `.githooks/pre-push.d/`;
   never replace the core hooks.
-- **Scripts** go in `scripts/kit/<pack>-*.sh` (bash, `set -euo pipefail`, shellcheck-clean) or
+- **Scripts** go in `scripts/kit/<pack>-*.sh` (bash, `set -euo pipefail`, shellcheck-clean, and
+  the bash 4 guard from an existing script right after it: a stock Mac runs them with bash 3.2,
+  and the guard turns a syntax error into a message that says what to install) or
   `scripts/kit/<pack>-*.mjs` (Node ≥ 18, standard library only — Node is always present because
   Claude Code needs it). No npm dependencies in kit tooling.
 - **AI surfaces are authored once, in Claude Code's format** — commands in `.claude/commands/`,
