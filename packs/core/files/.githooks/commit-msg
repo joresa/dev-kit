@@ -1,0 +1,35 @@
+#!/bin/sh
+# dev-kit core — checks the commit message ($1 is the file git wrote it to).
+#  1. The subject line is a conventional commit: <type>[(scope)][!]: <what changed>
+#     The release changelog groups commits by this prefix, so a commit without it is lost there.
+#     Let through: merges, reverts, and fixup! / squash! / amend! commits (git writes those).
+#  2. Pack hooks in .githooks/commit-msg.d/ run in order, with the same argument.
+
+# The allowed types. The instruction files list the same ones; the kit's tests compare the two.
+TYPES="feat fix perf refactor docs test chore ci build"
+
+# The subject: the first line that is not a comment and not blank.
+subject=$(grep -v '^#' "$1" | grep -m 1 '[^[:space:]]')
+
+case "$subject" in
+  "Merge "*|"Revert "*|"fixup! "*|"squash! "*|"amend! "*) checked=skip ;;
+  *) checked=yes ;;
+esac
+
+if [ "$checked" = yes ]; then
+  pattern="^($(echo "$TYPES" | tr ' ' '|'))(\([A-Za-z0-9._/-]+\))?!?: [^[:space:]]"
+  if ! printf '%s\n' "$subject" | grep -qE "$pattern"; then
+    echo "❌ Commit message is not a conventional commit: '$subject'"
+    echo "   Format:  <type>[(scope)][!]: <what changed>      Example:  fix: refuse an empty order"
+    echo "   Types:   $TYPES"
+    exit 1
+  fi
+fi
+
+if [ -d .githooks/commit-msg.d ]; then
+  for hook in .githooks/commit-msg.d/*; do
+    [ -x "$hook" ] || continue
+    "$hook" "$1" || exit 1
+  done
+fi
+exit 0
