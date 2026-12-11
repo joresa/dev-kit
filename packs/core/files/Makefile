@@ -21,6 +21,10 @@ DEV_CMD           ?=
 SERVICES_UP_CMD   ?=
 SERVICES_DOWN_CMD ?=
 
+# Deploying. Optional: `make deploy env=<environment> [version=<tag>]` runs it with DEPLOY_ENV
+# and DEPLOY_VERSION set, and says when it is not set.
+DEPLOY_CMD ?=
+
 .DEFAULT_GOAL := help
 -include make/*.mk
 

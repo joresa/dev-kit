@@ -17,6 +17,8 @@ paths:
 - `make dev`, `make services-up` and `make services-down` run `DEV_CMD`, `SERVICES_UP_CMD` and
   `SERVICES_DOWN_CMD` the same way. An unset services command is a no-op, because CI calls those
   targets around `make e2e` in every project.
+- `make deploy env=<environment> [version=<tag>]` runs `DEPLOY_CMD` with `DEPLOY_ENV` and
+  `DEPLOY_VERSION` set. It refuses to run without `env=`: a deploy never guesses its target.
 - Pack targets live in `make/<pack>.mk` and are prefixed with the pack name so they cannot clash.
   Files in `make/` that dev-kit installs are replaced by `kit update`; put project targets in
   `Makefile` or a `make/project.mk` of your own.

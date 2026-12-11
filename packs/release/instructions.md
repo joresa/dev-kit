@@ -16,7 +16,7 @@ procedure any agent can follow: `/release` (`.claude/commands/release.md`).
 1. **Cut `release/vX.Y.Z`** from a `{{DEFAULT_BRANCH}}` commit whose CI is green: `make release-branch version=X.Y.Z`.
 2. **Bump every manifest** on the release branch: `make release-bump version=X.Y.Z`
    (package.json incl. workspaces, pyproject.toml, Cargo.toml, `VERSION`) and commit it. All must match.
-3. **Run `/pre-release-audit vX.Y.Z`** — mandatory. 10 dimensions, each PASS / WARN / FAIL; any
+3. **Run `/pre-release-audit vX.Y.Z`** — mandatory. 11 dimensions, each PASS / WARN / FAIL; any
    FAIL is NO-GO; every WARN must be explicitly accepted by the release owner.
 4. **Annotated tag from the release branch only:** `make release-tag version=X.Y.Z` (refuses a
    dirty tree, a non-release branch, mismatched manifests). A human pushes the tag.

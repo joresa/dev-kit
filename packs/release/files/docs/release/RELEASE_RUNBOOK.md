@@ -50,6 +50,9 @@ Replace `X.Y.Z` with the target version throughout.
       git push origin vX.Y.Z                    # [human]
       ```
 - [ ] Deploy production from the tag; run the operator steps; health check green. **[human]**
+      With the deploy workflow (cicd-actions pack, `DEPLOY_ENABLED=true`), pushing the tag starts
+      it and it waits for approval on the `production` environment; otherwise `make deploy
+      env=production version=vX.Y.Z`.
 - [ ] Publish the GitHub Release (it was a draft until now):
       `gh release edit vX.Y.Z --repo {{GITHUB_REPO}} --draft=false` **[human]**
 - [ ] Ledger: move this release's Pending rows under `## Archive — vX.Y.Z` with their dates.
@@ -66,6 +69,6 @@ Replace `X.Y.Z` with the target version throughout.
 |---|---|
 | Audit is NO-GO | Fix on the release branch, re-run the audit. Never tag around it. |
 | Staging health check fails | Read the deploy logs first (a failing migration often looks like a failed health check). Fix forward on the release branch. |
-| Production is broken after deploy | Strategy §8 — check for migrations before any rollback. |
+| Production is broken after deploy | Open an issue with the **Incident** template first, then Strategy §8 — check for migrations before any rollback. Afterwards, write the review from [INCIDENT_REVIEW_TEMPLATE.md](INCIDENT_REVIEW_TEMPLATE.md) and update [OBSERVABILITY_CHECKLIST.md](OBSERVABILITY_CHECKLIST.md) if it was not caught there. |
 | Urgent fix needed in production | Strategy §7 — hotfix from the production tag. |
 | A tag was pushed by mistake | Do not move it. Supersede it with the next PATCH and note why. |

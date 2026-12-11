@@ -1,6 +1,6 @@
 # dev-kit core targets — managed by dev-kit (`kit update` replaces this file).
 
-.PHONY: help check test e2e dev services-up services-down instructions-sync ai-sync ai-sync-check ai-sync-test kit-doctor kit-update kit-add
+.PHONY: help check test e2e dev services-up services-down deploy instructions-sync ai-sync ai-sync-check ai-sync-test kit-doctor kit-update kit-add
 
 # Shown when one of the three commands is not set: what setting them by hand looks like.
 KIT_CMD_EXAMPLE = Example, in Makefile:  CHECK_CMD = ./scripts/lint.sh   TEST_CMD = ./scripts/test.sh   E2E_CMD = ./scripts/e2e.sh   (stack packs: make kit-add pack=<name>)
@@ -34,6 +34,13 @@ services-up: ## Start what the project depends on locally: database, queue, … 
 services-down: ## Stop the local services (SERVICES_DOWN_CMD)
 	@if [ -z "$(SERVICES_DOWN_CMD)" ]; then echo "SERVICES_DOWN_CMD is not set — no services to stop (define it in Makefile or install a stack pack)"; fi
 	$(SERVICES_DOWN_CMD)
+
+# Changes shared state, so it never guesses: the environment is always named. DEPLOY_CMD reads
+# DEPLOY_ENV and DEPLOY_VERSION; CI (the deploy workflow) and a laptop run the same command.
+deploy: ## Deploy (DEPLOY_CMD): make deploy env=<environment> [version=<tag>]
+	@if [ -z "$(DEPLOY_CMD)" ]; then echo "DEPLOY_CMD is not set — define it in Makefile (it reads DEPLOY_ENV and DEPLOY_VERSION)"; exit 1; fi
+	@if [ -z "$(env)" ]; then echo "usage: make deploy env=<environment> [version=<tag>]"; exit 1; fi
+	export DEPLOY_ENV="$(env)" DEPLOY_VERSION="$(version)"; $(DEPLOY_CMD)
 
 instructions-sync: ## Copy CLAUDE.md to .github/copilot-instructions.md and AGENTS.md
 	@mkdir -p .github

@@ -3,7 +3,19 @@
 All notable changes to dev-kit. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning: [SemVer](https://semver.org/).
 
-## [0.8.0] — unreleased
+## [0.9.0] — unreleased
+
+### Added
+- **`make deploy env=<environment> [version=<tag>]`** (core): runs the project's `DEPLOY_CMD` with
+  `DEPLOY_ENV` and `DEPLOY_VERSION`, and refuses to run without an environment.
+- **cicd-actions: a deploy workflow skeleton.** `deploy.yml` starts on a release tag or by hand,
+  waits for approval on the GitHub Environment it names, and runs `make deploy`. It names no
+  provider, and is off until the repository variable `DEPLOY_ENABLED=true` is set.
+- **release: an observability checklist** (structured logs, error tracking, health endpoint, alert
+  owner) that the project fills in, and `/pre-release-audit` checks as dimension 11.
+- **release: an Incident issue template and a blameless review template**, linked from the
+  runbook and the rollback section of the strategy.
+
 
 ### Added
 - **`stack-node`, the first stack pack.** A Node starter with no dependencies: `make/stack.mk` sets

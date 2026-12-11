@@ -132,7 +132,9 @@ Use only for an urgent production defect that cannot wait for the next release.
    deploys from **and** on `{{DEFAULT_BRANCH}}`, so the fix is not lost.
 3. **Non-empty → do not roll back.** Old code against a new schema fails in ways the migration's
    author never tested. Forward-fix: a corrective migration and/or code fix through the hotfix flow.
-4. Open an issue for the incident: what broke, what was done, the follow-up.
+4. Open an issue for the incident with the **Incident** template (do it first when there is time:
+   it holds the timeline), and write the blameless review from
+   [INCIDENT_REVIEW_TEMPLATE.md](INCIDENT_REVIEW_TEMPLATE.md) once it is over.
 
 Speed matters more than ceremony during a rollback — the release owner may act without a PR
 review — but the paper trail (issue + notes) is written the same day.

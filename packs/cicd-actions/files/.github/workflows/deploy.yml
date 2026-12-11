@@ -1,0 +1,61 @@
+# Deploy — managed by dev-kit (cicd-actions pack). A skeleton: it decides WHEN a deploy runs and
+# WHO approves it. HOW is the project's: it runs `make deploy`, which runs DEPLOY_CMD from the
+# Makefile, so a deploy from CI and a deploy from a laptop are the same command.
+#
+# Off until the repository variable DEPLOY_ENABLED=true is set: a release tag must not start a
+# deploy in a project that has not written its DEPLOY_CMD yet.
+#   gh variable set DEPLOY_ENABLED --body true --repo {{GITHUB_REPO}}
+#
+# The approval gate is the GitHub Environment the job names. Give `production` required
+# reviewers (Settings → Environments) and the job waits for one of them before it starts.
+# Deploy credentials belong in that environment's secrets, so no other job can read them.
+name: Deploy
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"] # release tags only: a pre-release tag (v1.2.0-rc.1) does not deploy
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to deploy to (a GitHub Environment of this repository)
+        required: true
+        default: staging
+      ref:
+        description: Tag or branch to deploy
+        required: true
+
+permissions:
+  contents: read
+
+# One deploy per environment at a time, and never cancel one that is running.
+concurrency:
+  group: deploy-${{ inputs.environment || 'production' }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to ${{ inputs.environment || 'production' }}
+    if: ${{ vars.DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.environment || 'production' }}
+    env:
+      # Through env, never interpolated into the script: an input is untrusted text.
+      DEPLOY_ENV: ${{ inputs.environment || 'production' }}
+      DEPLOY_REF: ${{ inputs.ref || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: ./.github/actions/setup-project
+      # Pass the deploy credentials DEPLOY_CMD needs here, from the environment's secrets:
+      #   env:
+      #     DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+      - name: Deploy
+        run: make deploy env="$DEPLOY_ENV" version="$DEPLOY_REF"
+      - name: Summary
+        if: ${{ always() }}
+        env:
+          RESULT: ${{ job.status }}
+        run: |
+          echo "Deploy of \`$DEPLOY_REF\` to \`$DEPLOY_ENV\`: $RESULT" >> "$GITHUB_STEP_SUMMARY"

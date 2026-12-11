@@ -23,7 +23,9 @@
 #     unset, the services targets do nothing; the e2e CI job calls them
 # 14. stack-node: check, test and e2e pass right after install, npm ci accepts the lockfile, the
 #     project's own Makefile value wins; without a stack pack the message shows how to set them
-# 15. privacy scan: no email addresses, GitHub Project IDs or private terms in shipped content
+# 15. after release: make deploy (needs DEPLOY_CMD and env=), the deploy workflow skeleton, the
+#     observability checklist and audit dimension, incident and review templates
+# 16. privacy scan: no email addresses, GitHub Project IDs or private terms in shipped content
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -482,6 +484,38 @@ d="$WORK/nostack"
 check "without a stack pack, make check shows how to set the commands" bash -c "make --no-print-directory -C '$d' check 2>&1 | grep -q 'Example, in Makefile:  CHECK_CMD = '"
 "$KIT" add stack-node --project "$d" > /dev/null 2>&1
 check "kit add stack-node makes make check pass in an existing project" make --no-print-directory -C "$d" check
+
+echo "▶ after release"
+d="$WORK/afterrel"
+"$KIT" init "$d" --name "After Release" --repo test-owner/after-release --packs cicd-actions,release > /dev/null 2>&1
+mk_rel() { make --no-print-directory -C "$d" "$@" 2>&1; }
+deploy_unset() { local out; out="$(mk_rel deploy env=staging)" && return 1; grep -q 'DEPLOY_CMD is not set' <<<"$out"; }
+check "make deploy fails with the 'not set' message" deploy_unset
+deploy_no_env() { local out; out="$(mk_rel deploy DEPLOY_CMD='echo should-not-run')" && return 1; grep -q 'usage: make deploy env=' <<<"$out" && ! grep -qx 'should-not-run' <<<"$out"; }
+check "make deploy refuses to run without env=" deploy_no_env
+# shellcheck disable=SC2016 # $$ and the variables are for make and the recipe's shell
+check "make deploy passes the environment and version to DEPLOY_CMD" bash -c "$(declare -f mk_rel); d='$d'; mk_rel deploy env=staging version=v1.2.3 DEPLOY_CMD='echo to=\$\$DEPLOY_ENV version=\$\$DEPLOY_VERSION' | grep -qx 'to=staging version=v1.2.3'"
+wf="$d/.github/workflows/deploy.yml"
+check "the deploy workflow is installed" test -s "$wf"
+# shellcheck disable=SC2016 # literal text of the workflow, not an expansion
+check "it runs make deploy, with values passed through env" grep -q 'run: make deploy env="\$DEPLOY_ENV" version="\$DEPLOY_REF"' "$wf"
+check "it is off until DEPLOY_ENABLED is set" grep -q "vars.DEPLOY_ENABLED == 'true'" "$wf"
+check "it has an environment (the approval gate)" grep -qE '^    environment: ' "$wf"
+check "it starts on release tags only" grep -q 'tags: \["v\[0-9\]+.\[0-9\]+.\[0-9\]+"\]' "$wf"
+if command -v python3 >/dev/null 2>&1 && python3 -c 'import yaml' 2>/dev/null; then
+  check "the deploy workflow is valid YAML" python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1]))" "$wf"
+fi
+no_vendor() { ! grep -qiE 'aws|azure|gcp|google cloud|heroku|vercel|netlify|railway|fly\.io|render\.com|kubernetes|kubectl|docker|sentry|datadog|pagerduty|grafana|new relic' "$wf" "$d/docs/release/OBSERVABILITY_CHECKLIST.md" "$d/docs/release/INCIDENT_REVIEW_TEMPLATE.md" "$d/.github/ISSUE_TEMPLATE/incident.md"; }
+check "no vendor is named in the deploy, observability or incident files" no_vendor
+for f in docs/release/OBSERVABILITY_CHECKLIST.md docs/release/INCIDENT_REVIEW_TEMPLATE.md .github/ISSUE_TEMPLATE/incident.md; do
+  check "release installs $f" test -s "$d/$f"
+done
+check "the checklist has its four questions" bash -c "[ \"\$(grep -cE '^\| [1-4] \| \*\*(Structured logs|Error tracking|Health endpoint|Alert owner)\.' '$d/docs/release/OBSERVABILITY_CHECKLIST.md')\" = 4 ]"
+check "/pre-release-audit checks observability" grep -q '^## 11 — Observability' "$d/.claude/commands/pre-release-audit.md"
+check "the runbook links the incident and review templates" bash -c "grep -q 'INCIDENT_REVIEW_TEMPLATE.md' '$d/docs/release/RELEASE_RUNBOOK.md' && grep -q 'Incident\*\* template' '$d/docs/release/RELEASE_RUNBOOK.md'"
+echo "| 1 | filled in by the project |" >> "$d/docs/release/OBSERVABILITY_CHECKLIST.md"
+"$KIT" update --project "$d" > /dev/null 2>&1
+check "update keeps the project's checklist" grep -q 'filled in by the project' "$d/docs/release/OBSERVABILITY_CHECKLIST.md"
 
 echo "▶ privacy scan"
 scan_paths=("$ROOT/packs" "$ROOT/docs" "$ROOT/README.md" "$ROOT/bin" "$ROOT/catalog" "$ROOT/plugins" "$ROOT/tools" "$ROOT/.claude-plugin" "$ROOT/.github" "$ROOT/CONTRIBUTING.md" "$ROOT/CLAUDE.md")

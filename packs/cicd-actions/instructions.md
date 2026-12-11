@@ -8,6 +8,10 @@ variable `RUN_E2E=true`, and a `CI result` job to mark as the required check), `
 (project-owned — edit it for the stack). CI calls the same `make` targets as a laptop, so a
 local `make check && make test` predicts CI.
 
+- **Deploys run `make deploy`.** `deploy.yml` starts on a release tag (`vX.Y.Z`) or by hand, only
+  when the repo variable `DEPLOY_ENABLED=true`, and waits for approval on the GitHub Environment it
+  names (`production` for a tag). It runs `make deploy env=<environment> version=<tag>`; what that
+  does is `DEPLOY_CMD` in the `Makefile`. Deploy credentials are that environment's secrets.
 - **A red check is a real signal.** Open the log (`gh run view <id> --log-failed`) before
   concluding anything; never call a failure "flaky" or "infra" without evidence.
 - **Distinguish "checks failed" from "the run could not start".** Billing, exhausted minutes or a

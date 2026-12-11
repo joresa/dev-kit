@@ -55,6 +55,8 @@ Packs never call stack-specific commands. They rely on:
 - **`make dev` / `make services-up` / `make services-down`** — running the project locally, set
   via `DEV_CMD`, `SERVICES_UP_CMD`, `SERVICES_DOWN_CMD`. Optional: the services targets do nothing
   when unset, so a pack or workflow may call them in any project. A stack pack sets all six.
+- **`make deploy env=<environment> [version=<tag>]`** — runs `DEPLOY_CMD` with `DEPLOY_ENV` and
+  `DEPLOY_VERSION`. Optional; no provider is named outside a stack or provider pack.
 - **`make/<pack>.mk`** — a pack's own make targets. The core `Makefile` includes `make/*.mk`.
   Every target has a `## description` so `make help` lists it. Name targets so they cannot
   collide with another pack's.

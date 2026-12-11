@@ -1,5 +1,5 @@
 ---
-description: Audit a release candidate across 10 dimensions (security, tests, docs, issues, CI, dependencies, migrations, smoke test, accessibility, config) and return a GO / NO-GO verdict. Usage: /pre-release-audit <version> — e.g. /pre-release-audit v1.2.0
+description: Audit a release candidate across 11 dimensions (security, tests, docs, issues, CI, dependencies, migrations, smoke test, accessibility, config, observability) and return a GO / NO-GO verdict. Usage: /pre-release-audit <version> — e.g. /pre-release-audit v1.2.0
 ---
 
 Run a pre-release audit of {{PROJECT_NAME}} for version: $ARGUMENTS
@@ -149,6 +149,27 @@ git diff "$LAST_TAG"..HEAD --stat -- .env.example
 
 ---
 
+## 11 — Observability
+
+```bash
+cat docs/release/OBSERVABILITY_CHECKLIST.md
+git diff "$LAST_TAG"..HEAD --stat -- docs/release/OBSERVABILITY_CHECKLIST.md
+```
+
+Read the four rows (structured logs, error tracking, health endpoint, alert owner) and check each
+"Here" entry against the code and configuration: the entry must name something that exists.
+
+- ✅ Every row is filled in, has an owner, and matches what the repository shows (the health
+  endpoint exists and is the one staging and production are checked with; errors are reported
+  with the release version).
+- ⚠️ A row is empty or still "TODO"; a row could not be verified from the repository (say what a
+  human must confirm); this release changes logging, error handling, the health check or alerting
+  and the checklist was not updated.
+- ❌ The health check named in the checklist does not exist or fails on staging; this release
+  removes error reporting or the health endpoint without a replacement.
+
+---
+
 ## Output
 
 ```markdown
@@ -167,6 +188,7 @@ git diff "$LAST_TAG"..HEAD --stat -- .env.example
 | 8 | Smoke test (human) | | |
 | 9 | Accessibility | | |
 | 10 | Config / environment | | |
+| 11 | Observability | | |
 
 ### ❌ Blocking (must fix before tagging)
 <each FAIL with file/line and the fix — or "None">
