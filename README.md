@@ -11,14 +11,18 @@ made generic, so every new project starts with the same discipline on day one.
 
 ```bash
 git clone https://github.com/joresa/dev-kit ~/dev-kit
-~/dev-kit/bin/kit init my-app --name "My App" --repo me/my-app \
-  --packs workflow,agents,testing,db-safety,guards,cicd-actions,release,hub \
+~/dev-kit/bin/kit init my-app --name "My App" --repo me/my-app --owner me \
+  --packs workflow,agents,testing,db-safety,guards,cicd-actions,release,hub,stack-node \
   --mcp context7,playwright --skills skill-creator
 cd my-app && cat docs/FIRST_STEPS.md   # the ordered first steps; `kit doctor` shows which are open
 git add -A && git commit -m "chore: initial commit"
 make repo-setup            # dry run: what it would create and protect on GitHub
 make repo-setup apply=1    # repository, first push, branch protection
 ```
+
+`stack-node` makes `make check`, `make test` and `make e2e` pass from the first minute. On another
+stack, leave it out and set the three commands in the `Makefile`; until then they answer "not
+set". `--owner` is the GitHub user or team written to `.github/CODEOWNERS`.
 
 `kit init` ends by printing the day-one steps: set the three make commands, commit, create and
 protect the repository, run `make board-setup`, open the first issue with `/new-issue` and ship it

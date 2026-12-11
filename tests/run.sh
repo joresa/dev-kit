@@ -27,7 +27,8 @@
 #     observability checklist and audit dimension, incident and review templates
 # 16. day-one steps: printed by init, written to docs/FIRST_STEPS.md, pack-scoped (a later pack
 #     may replace a step by id), tracked by doctor; `make help` groups targets by pack
-# 17. privacy scan: no email addresses, GitHub Project IDs or private terms in shipped content
+# 17. README quick start: the pack list it shows installs, and check, test and e2e pass with it
+# 18. privacy scan: no email addresses, GitHub Project IDs or private terms in shipped content
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -542,6 +543,21 @@ check "the runbook links the incident and review templates" bash -c "grep -q 'IN
 echo "| 1 | filled in by the project |" >> "$d/docs/release/OBSERVABILITY_CHECKLIST.md"
 "$KIT" update --project "$d" > /dev/null 2>&1
 check "update keeps the project's checklist" grep -q 'filled in by the project' "$d/docs/release/OBSERVABILITY_CHECKLIST.md"
+
+echo "▶ README quick start"
+# The command a new user copies must give a working project, so the pack list is read from the README.
+readme_packs="$(grep -oE -- '--packs [a-z0-9,-]+' "$ROOT/README.md" | head -1 | cut -d' ' -f2)"
+check "the README quick start names a pack list" test -n "$readme_packs"
+readme_packs_exist() { local p; for p in ${readme_packs//,/ }; do [[ -f "$ROOT/packs/$p/pack.json" ]] || return 1; done; }
+check "every pack in it exists" readme_packs_exist
+check "it includes a stack pack" grep -qE '(^|,)stack-' <<<"$readme_packs"
+check "it shows --owner" grep -q -- '--repo me/my-app --owner me' "$ROOT/README.md"
+d="$WORK/quickstart"
+check "kit init with the README's pack list" "$KIT" init "$d" --name "My App" --repo me/my-app --owner me --packs "$readme_packs"
+for t in check test e2e; do
+  check "make $t passes in that project" make --no-print-directory -C "$d" "$t"
+done
+check "its CODEOWNERS has the owner" grep -qx '\* @me' "$d/.github/CODEOWNERS"
 
 echo "▶ privacy scan"
 scan_paths=("$ROOT/packs" "$ROOT/docs" "$ROOT/README.md" "$ROOT/bin" "$ROOT/catalog" "$ROOT/plugins" "$ROOT/tools" "$ROOT/.claude-plugin" "$ROOT/.github" "$ROOT/CONTRIBUTING.md" "$ROOT/CLAUDE.md")
