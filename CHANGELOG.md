@@ -3,7 +3,17 @@
 All notable changes to dev-kit. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning: [SemVer](https://semver.org/).
 
-## [0.4.2] — unreleased
+## [0.5.0] — unreleased
+
+### Added
+- **The files the instructions refer to now exist after install.** core installs `.env.example`,
+  a short `README.md`, `SECURITY.md` (private reporting through GitHub) and `.github/CODEOWNERS`;
+  workflow installs `docs/architecture/` with an ADR template and an index, and the Solutions
+  Architect agent points at them. Each is installed once and then belongs to the project: a file
+  that already exists is never overwritten, at `kit init` or `kit update`.
+- **`kit init --owner @user|@org/team`** writes the default owner to `.github/CODEOWNERS`. Without
+  it the file has no owner and `kit doctor` says so (advisory).
+
 
 ### Fixed
 - **db-safety: the Copilot fallback scan cannot lose a match.** Without Node, `guard-tool.sh`

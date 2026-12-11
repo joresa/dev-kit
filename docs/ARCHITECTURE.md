@@ -87,8 +87,9 @@ drift).
 | neither, and the kit file is unchanged | kept — it is a local edit, nothing new to offer |
 | neither, and the kit file changed | kept; new version written as `<file>.kit-new` to merge by hand |
 
-Files listed in a pack's `seedOnly` (the roadmap, the ops ledger, the `Makefile`) are installed
-once and then belong to the project.
+Files listed in a pack's `seedOnly` (the roadmap, the ops ledger, the `Makefile`, and the project's
+own `README.md`, `.env.example`, `SECURITY.md`, `.github/CODEOWNERS` and ADR index) are installed
+once and then belong to the project. One that already exists is never touched, at `init` included.
 
 ## The contract that keeps packs independent
 

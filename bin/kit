@@ -5,6 +5,7 @@
 #   kit init <dir> --name <Name> --repo <owner/repo> [--packs a,b] [--board <n>] [--branch main]
 #                  [--hub pages|artifact|both|none]   where the hub pack publishes (default: pages)
 #                  [--mcp a,b] [--skills a,b]         MCP servers / third-party skills from the catalogs
+#                  [--owner @user|@org/team]          default owner written to .github/CODEOWNERS
 #   kit add <pack>[,<pack>...]   [--project <dir>]   add packs to an installed project
 #   kit update                   [--project <dir>]   pull newer pack files, keep local edits
 #   kit doctor                   [--project <dir>]   check prerequisites and project health
@@ -191,7 +192,8 @@ install_pack_files() {
 apply_packs() { # apply_packs <project> <mode> — (re)install every pack listed in the lock
   local proj="$1" mode="$2"
   local lock="$proj/.kit/kit.json"
-  local vars; vars="$(jq -c '.vars' "$lock")"
+  # Defaults first: a project installed before a variable existed still renders it.
+  local vars; vars="$(jq -c '{CODE_OWNER: ""} + .vars' "$lock")"
   local -a packs
   mapfile -t packs < <(jq -r '.packs[]' "$lock")
   local p
@@ -228,7 +230,7 @@ cmd_list() {
 }
 
 cmd_init() {
-  local dir="" name="" repo="" pack_list="" board="" branch="main" hub="pages" mcp_list="" skill_list=""
+  local dir="" name="" repo="" pack_list="" board="" branch="main" hub="pages" mcp_list="" skill_list="" owner=""
   while (($#)); do
     case "$1" in
       --mcp) mcp_list="$2"; shift 2 ;;
@@ -238,6 +240,7 @@ cmd_init() {
       --packs) pack_list="$2"; shift 2 ;;
       --board) board="$2"; shift 2 ;;
       --hub) hub="$2"; shift 2 ;;
+      --owner) owner="$2"; shift 2 ;;
       --branch) branch="$2"; shift 2 ;;
       -*) die "unknown option $1" ;;
       *) dir="$1"; shift ;;
@@ -248,6 +251,8 @@ cmd_init() {
   [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || die "--repo must look like owner/repo"
   [[ -z "$board" || "$board" =~ ^[0-9]+$ ]] || die "--board must be a GitHub Project number"
   [[ "$hub" =~ ^(pages|artifact|both|none)$ ]] || die "--hub must be pages, artifact, both or none"
+  [[ -z "$owner" || "$owner" == @* ]] || owner="@$owner"
+  [[ -z "$owner" || "$owner" =~ ^@[A-Za-z0-9][A-Za-z0-9-]*(/[A-Za-z0-9._-]+)?$ ]] || die "--owner must be a GitHub user or team: @user or @org/team"
   local m s
   IFS=',' read -r -a mcp_names <<<"$mcp_list"
   for m in "${mcp_names[@]}"; do [[ -z "$m" ]] || mcp_known "$m" || die "unknown MCP server '$m' (run: kit mcp list)"; done
@@ -264,14 +269,14 @@ cmd_init() {
   local slug; slug="$(tr '[:upper:] ' '[:lower:]-' <<<"$name" | tr -cd 'a-z0-9-')"
   mkdir -p "$dir/.kit"
   jq -n --arg name "$name" --arg slug "$slug" --arg repo "$repo" --arg board "$board" --arg hub "$hub" \
-        --arg branch "$branch" --arg kv "$KIT_VERSION" \
+        --arg branch "$branch" --arg kv "$KIT_VERSION" --arg owner "$owner" \
         --argjson packs "$(printf '%s\n' "${ordered[@]}" | jq -R . | jq -s .)" '{
       kitVersion: $kv, packs: $packs,
       vars: {
         PROJECT_NAME: $name, PROJECT_SLUG: $slug,
         GITHUB_REPO: $repo, GITHUB_OWNER: ($repo | split("/")[0]), GITHUB_REPO_NAME: ($repo | split("/")[1]),
         DEFAULT_BRANCH: $branch, BOARD_NUMBER: $board, KIT_VERSION: $kv,
-        HUB_TARGET: $hub, HUB_ARTIFACT_SLUG: ""
+        HUB_TARGET: $hub, HUB_ARTIFACT_SLUG: "", CODE_OWNER: $owner
       },
       files: {}
     }' > "$dir/.kit/kit.json"
@@ -376,6 +381,12 @@ cmd_doctor() {
   if [[ -f "$dir/scripts/kit/core-ai-sync.mjs" ]] && command -v node >/dev/null 2>&1; then
     if node "$dir/scripts/kit/core-ai-sync.mjs" --root "$dir" --check >/dev/null 2>&1; then info "✅ Copilot copies of .claude/ agents, skills and rules in sync"
     else warn "Copilot copies of .claude/ agents, skills or rules are stale (run: make ai-sync)"; ok=1; fi
+  fi
+  # Advisory, like branch protection: a project may add owners later, or not be on GitHub.
+  if [[ -f "$dir/.github/CODEOWNERS" ]]; then
+    if grep -qE '^\*[[:space:]]*$' "$dir/.github/CODEOWNERS"; then
+      warn ".github/CODEOWNERS has no default owner: put a @user or @org/team after the '*'"
+    else info "✅ .github/CODEOWNERS names an owner"; fi
   fi
   doctor_branch_protection "$dir"
   info "kit version: $(jq -r .kitVersion "$dir/.kit/kit.json") · packs: $(jq -r '.packs | join(", ")' "$dir/.kit/kit.json")"
@@ -539,7 +550,7 @@ main() {
     skills) cmd_skills "$@" ;;
     mcp) cmd_mcp "$@" ;;
     version|--version) echo "$KIT_VERSION" ;;
-    help|-h|--help) sed -n '2,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
+    help|-h|--help) sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
     *) die "unknown command '$cmd' (try: kit help)" ;;
   esac
 }

@@ -1,0 +1,7 @@
+# Who must review a change. The last matching pattern wins; owners are @user or @org/team.
+# With "Require review from Code Owners" on the default branch, their approval is the gate.
+# https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+#
+# Default owner of everything. A line with no handle after the pattern means "no owner":
+# `kit doctor` reports it until one is set.
+* {{CODE_OWNER}}

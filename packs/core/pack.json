@@ -2,5 +2,5 @@
   "name": "core",
   "description": "Base every project gets: instruction files for Claude/Copilot/other agents, git hooks, Makefile contract",
   "requires": [],
-  "seedOnly": ["Makefile", ".gitignore", ".editorconfig"]
+  "seedOnly": ["Makefile", ".gitignore", ".editorconfig", ".env.example", "README.md", "SECURITY.md", ".github/CODEOWNERS"]
 }

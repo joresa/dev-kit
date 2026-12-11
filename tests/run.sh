@@ -15,7 +15,9 @@
 #  9. repo-setup against a fake gh: dry run, apply, idempotence, hand-made rules kept, doctor
 # 10. bash 4 guard: every scripts/kit/*.sh a project receives refuses bash 3 with a clear message,
 #     and `kit doctor` checks the bash on PATH
-# 11. privacy scan: no email addresses, GitHub Project IDs or private terms in shipped content
+# 11. project files: .env.example, README, SECURITY.md, CODEOWNERS and the ADR folder are installed
+#     once, never over an existing file; `--owner` fills CODEOWNERS and `kit doctor` reports a missing one
+# 12. privacy scan: no email addresses, GitHub Project IDs or private terms in shipped content
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -351,6 +353,41 @@ printf '#!/bin/sh\necho 3\n' > "$oldbash/bash"; chmod +x "$oldbash/bash"
 check "kit doctor warns about bash 3 on PATH" bash -c "PATH='$oldbash:$PATH' '$BASH' '$KIT' doctor --project '$d' 2>&1 | grep -q 'bash on PATH is 3'"
 doctor_fails() { ! PATH="$oldbash:$PATH" "$BASH" "$KIT" doctor --project "$d" > /dev/null 2>&1; }
 check "kit doctor exits non-zero with bash 3 on PATH" doctor_fails
+
+echo "▶ project files"
+d="$WORK/pfiles"
+"$KIT" init "$d" --name "Files Test" --repo test-owner/files-test --packs workflow --owner test-owner > /dev/null 2>&1
+for f in .env.example README.md SECURITY.md .github/CODEOWNERS docs/architecture/README.md docs/architecture/TEMPLATE.md; do
+  check "init installs $f" test -s "$d/$f"
+done
+check "--owner is written to CODEOWNERS, with the @" grep -qx '\* @test-owner' "$d/.github/CODEOWNERS"
+check "kit doctor accepts a CODEOWNERS with an owner" bash -c "'$KIT' doctor --project '$d' 2>&1 | grep -q 'CODEOWNERS names an owner'"
+check "the architect agent points at the template and the index" grep -q 'docs/architecture/TEMPLATE.md' "$d/.claude/agents/solutions-architect.md"
+no_adr_yet() { ! ls "$d"/docs/architecture/ADR-*.md > /dev/null 2>&1; }
+check "the template does not count as an ADR number" no_adr_yet
+echo "mine" > "$d/README.md"; echo "* @someone-else" > "$d/.github/CODEOWNERS"; rm "$d/SECURITY.md"
+"$KIT" update --project "$d" > /dev/null 2>&1
+check "update keeps an edited README" grep -qx 'mine' "$d/README.md"
+check "update keeps an edited CODEOWNERS" grep -qx '\* @someone-else' "$d/.github/CODEOWNERS"
+check "update leaves no .kit-new beside project-owned files" bash -c "! ls '$d'/README.md.kit-new '$d'/.github/CODEOWNERS.kit-new 2>/dev/null | grep -q ."
+check "update restores a deleted file" test -s "$d/SECURITY.md"
+d="$WORK/pfiles-existing"; mkdir -p "$d/.github"
+echo "already here" > "$d/README.md"; echo "KEY=placeholder" > "$d/.env.example"; echo "* @first" > "$d/.github/CODEOWNERS"
+"$KIT" init "$d" --name "Existing Test" --repo test-owner/existing-test --packs core --owner test-owner > /dev/null 2>&1
+check "init keeps an existing README" grep -qx 'already here' "$d/README.md"
+check "init keeps an existing .env.example" grep -qx 'KEY=placeholder' "$d/.env.example"
+check "init keeps an existing CODEOWNERS" grep -qx '\* @first' "$d/.github/CODEOWNERS"
+d="$WORK/pfiles-noowner"
+"$KIT" init "$d" --name "No Owner" --repo test-owner/no-owner --packs core > /dev/null 2>&1
+check "kit doctor reports a CODEOWNERS without an owner" bash -c "'$KIT' doctor --project '$d' 2>&1 | grep -q 'CODEOWNERS has no default owner'"
+check "a missing owner does not fail kit doctor" "$KIT" doctor --project "$d"
+rejects_owner() { ! "$KIT" init "$WORK/pfiles-bad" --name X --repo a/b --owner "not a handle" > /dev/null 2>&1; }
+check "--owner rejects a value that is not a handle" rejects_owner
+# a project installed before CODE_OWNER existed: update must still render the new file
+jq 'del(.vars.CODE_OWNER)' "$d/.kit/kit.json" > "$d/.kit/kit.json.tmp" && mv "$d/.kit/kit.json.tmp" "$d/.kit/kit.json"
+rm "$d/.github/CODEOWNERS"
+"$KIT" update --project "$d" > /dev/null 2>&1
+check "update renders CODEOWNERS for a project without the variable" bash -c "test -s '$d/.github/CODEOWNERS' && ! grep -q '{{' '$d/.github/CODEOWNERS'"
 
 echo "▶ privacy scan"
 scan_paths=("$ROOT/packs" "$ROOT/docs" "$ROOT/README.md" "$ROOT/bin" "$ROOT/catalog" "$ROOT/plugins" "$ROOT/tools" "$ROOT/.claude-plugin" "$ROOT/.github" "$ROOT/CONTRIBUTING.md" "$ROOT/CLAUDE.md")

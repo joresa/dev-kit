@@ -103,33 +103,15 @@ A choice that only the owner can make (cost, vendor, irreversible trade-off) is 
 4. Replaceable without a rewrite?
 5. Record the decision in an ADR.
 
-## ADR template (`docs/architecture/ADR-NNN-<slug>.md`)
+## Writing an ADR (`docs/architecture/ADR-NNN-<slug>.md`)
+
+Copy `docs/architecture/TEMPLATE.md`, fill it in, and add a row to the index in
+`docs/architecture/README.md` in the same pull request. In a project without the template, use
+its sections: title, Status, Date and Issue, then Context, Decision, Consequences (positive,
+trade-off, negative) and Alternatives considered.
 
 Number = highest existing ADR + 1 (`ls docs/architecture/ADR-*.md`); never reuse a number.
 Amend an accepted ADR with a dated "Amendment" section instead of rewriting history.
-
-```markdown
-# ADR-NNN: <title>
-**Status:** Proposed | Accepted | Superseded by ADR-MMM | Rejected
-**Date:** YYYY-MM-DD · **Issue:** #<N>
-
-## Context
-<why a decision is needed, constraints>
-
-## Decision
-<what we decided>
-
-## Consequences
-- ✅ <positive>
-- ⚠️ <trade-off>
-- ❌ <negative>
-
-## Alternatives considered
-| Option | Pros | Cons |
-|---|---|---|
-| A | … | … |
-| B | … | … |
-```
 
 ## Escalation rules
 - New data model or destructive migration → you approve the schema before it is written

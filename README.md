@@ -104,7 +104,7 @@ against the code, and reference pages, all in one place, reviewed in PRs like co
 | Command | Does |
 |---|---|
 | `kit list` | Lists the available packs |
-| `kit init <dir> --name … --repo owner/repo [--packs …] [--board N]` | Installs into a new or existing repository |
+| `kit init <dir> --name … --repo owner/repo [--packs …] [--board N] [--owner @handle]` | Installs into a new or existing repository; `--owner` is the default code owner |
 | `kit add <pack>` | Adds a pack (and its dependencies) to an installed project |
 | `kit update` | Brings in newer pack files. Your edits are kept, and conflicts are written as `*.kit-new` |
 | `kit doctor` | Checks tools, instruction sync, Copilot mirrors, placeholders and hooks, and whether the default branch is protected on GitHub |

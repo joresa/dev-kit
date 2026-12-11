@@ -40,6 +40,7 @@ Text files are rendered on copy. Use only these variables (from the project's `.
 | `{{DEFAULT_BRANCH}}` | `main` |
 | `{{BOARD_NUMBER}}` | GitHub Project number; may be empty — scripts read `.kit/kit.json` at run time instead |
 | `{{KIT_VERSION}}` | `0.3.0` |
+| `{{CODE_OWNER}}` | `@acme/maintainers`, from `kit init --owner`; empty when not given — core's `CODEOWNERS` only |
 | `{{HUB_TARGET}}` / `{{HUB_ARTIFACT_SLUG}}` | `pages` (`pages`·`artifact`·`both`·`none`, set by `kit init --hub`) / `""` until the hub pack's first artifact publish — hub pack only |
 
 A file that must contain a literal `{{X}}` for some other templating system cannot be
