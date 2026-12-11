@@ -21,7 +21,9 @@
 #     commit (the newest for `update`); warns about a kit older than the project
 # 13. local environment: make dev / services-up / services-down run their commands; dev fails when
 #     unset, the services targets do nothing; the e2e CI job calls them
-# 14. privacy scan: no email addresses, GitHub Project IDs or private terms in shipped content
+# 14. stack-node: check, test and e2e pass right after install, npm ci accepts the lockfile, the
+#     project's own Makefile value wins; without a stack pack the message shows how to set them
+# 15. privacy scan: no email addresses, GitHub Project IDs or private terms in shipped content
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -453,6 +455,33 @@ ci="$d/.github/workflows/ci.yml"
 e2e_job_order() { [[ "$(grep -nE 'run: make (services-up|e2e|services-down)$' "$ci" | sed 's/.*make //' | tr '\n' ' ')" == "services-up e2e services-down " ]]; }
 check "the e2e CI job runs services-up, e2e, services-down in that order" e2e_job_order
 check "the instructions carry the seed-data rule" grep -q 'never production data' "$d/CLAUDE.md"
+
+echo "▶ stack-node"
+d="$WORK/stacknode"
+"$KIT" init "$d" --name "Stack Node" --repo test-owner/stack-node --packs cicd-actions,stack-node > /dev/null 2>&1
+for f in .nvmrc package.json package-lock.json make/stack.mk src/app.mjs e2e/health.test.mjs; do
+  check "stack-node installs $f" test -s "$d/$f"
+done
+check "package.json is valid and named after the project" jq -e '.name == "stack-node" and .scripts.check and .scripts.test and .scripts.e2e and .scripts.dev' "$d/package.json"
+for t in check test e2e; do
+  check "make $t passes on a fresh install" make --no-print-directory -C "$d" "$t"
+done
+check "make dev is set (not run here: it does not exit)" bash -c "make --no-print-directory -n -C '$d' dev | grep -qx 'npm run dev'"
+if command -v npm >/dev/null 2>&1; then
+  check "npm ci accepts the lockfile" bash -c "cd '$d' && npm ci --ignore-scripts --no-audit --no-fund"
+fi
+echo 'export const broken = ;' > "$d/src/broken.mjs"
+check_fails() { ! make --no-print-directory -C "$d" check > /dev/null 2>&1; }
+check "make check fails on a syntax error" check_fails
+rm "$d/src/broken.mjs"
+sed -i.bak 's/^TEST_CMD  ?=$/TEST_CMD  ?= echo project-own-test/' "$d/Makefile" && rm "$d/Makefile.bak"
+check "a command set in the project's Makefile wins over the stack pack" bash -c "make --no-print-directory -C '$d' test | grep -qx 'project-own-test'"
+check "the instructions have the stack section" grep -q '^## Stack: Node' "$d/CLAUDE.md"
+d="$WORK/nostack"
+"$KIT" init "$d" --name "No Stack" --repo test-owner/no-stack --packs core > /dev/null 2>&1
+check "without a stack pack, make check shows how to set the commands" bash -c "make --no-print-directory -C '$d' check 2>&1 | grep -q 'Example, in Makefile:  CHECK_CMD = '"
+"$KIT" add stack-node --project "$d" > /dev/null 2>&1
+check "kit add stack-node makes make check pass in an existing project" make --no-print-directory -C "$d" check
 
 echo "▶ privacy scan"
 scan_paths=("$ROOT/packs" "$ROOT/docs" "$ROOT/README.md" "$ROOT/bin" "$ROOT/catalog" "$ROOT/plugins" "$ROOT/tools" "$ROOT/.claude-plugin" "$ROOT/.github" "$ROOT/CONTRIBUTING.md" "$ROOT/CLAUDE.md")

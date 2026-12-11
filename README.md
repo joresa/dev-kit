@@ -48,6 +48,7 @@ flowchart LR
 | **cicd-actions** | GitHub Actions for check/test/e2e, secret scanning, SAST and dependency audits, PR hygiene, Dependabot |
 | **release** | SemVer release strategy and runbook, `/pre-release-audit` (10 dimensions, GO/NO-GO), `/release`, an operator-steps ledger, hotfix and rollback rules |
 | **hub** | One hub per project in `docs/hub/`, a static site with tabs: Product, Designs, System design, Workflows, QA, CI/CD, Security, Environment and Integrations. Design pages have four parts (Implemented, Accepted, Proposed, Decision log), and the losing options are deleted once you pick one. Diagrams use a dependency-free diagram kit and are stamped as verified against a commit. `/hub` proposes, decides, ships and publishes, to GitHub Pages, a private claude.ai artifact or both (`kit init --hub …`). Includes the design guide, with WCAG 2.1 AA as the minimum |
+| **stack-node** | The first stack pack: a Node starter with no dependencies. Sets `make check`, `make test`, `make e2e` and `make dev`, with a small HTTP app, a unit test, an end-to-end test, `.nvmrc` and a lockfile, so all of them pass right after install |
 
 Run `bin/kit list` for the current set.
 
@@ -130,8 +131,7 @@ scripts use Node 18+, which Claude Code already requires.
 
 ## Roadmap
 
-- `stack-node`: an Express + React + Prisma starter that sets the `make` contract
-- More stacks (Python, mobile)
+- More stacks (Python, mobile), and fuller Node starters (web framework, database)
 - `cicd-jenkins`: self-hosted CI with stage profiles and resource locks
 
 ## License

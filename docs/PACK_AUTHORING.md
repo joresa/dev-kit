@@ -97,6 +97,14 @@ denies the tool call when a hook exits non-zero, so a hook exits 0 and decides t
 a crash must allow, not brick the agent. Every hook has a `node:test` suite. The `guards` and
 `db-safety` packs are the reference.
 
+## Stack packs
+
+A `stack-*` pack is the only place a toolchain may be named. It ships `make/stack.mk`, which sets
+the six commands only when the project has not (`ifeq ($(strip $(CHECK_CMD)),)`), the toolchain
+pin the CI setup action reads, a lockfile, and starter code whose check, test and e2e pass on a
+fresh clone: the kit's tests run them. Starter files are `seedOnly`; `make/stack.mk` is kit-owned.
+`stack-node` is the model.
+
 ## Catalogs and plugins
 
 - `catalog/skills.json` — third-party skills: `repo`, `path`, `ref` (full 40-character commit

@@ -3,7 +3,16 @@
 All notable changes to dev-kit. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning: [SemVer](https://semver.org/).
 
-## [0.7.0] — unreleased
+## [0.8.0] — unreleased
+
+### Added
+- **`stack-node`, the first stack pack.** A Node starter with no dependencies: `make/stack.mk` sets
+  `make check`, `make test`, `make e2e` and `make dev`, and the project gets a small HTTP app, a
+  unit test, an end-to-end test that starts the real server, `.nvmrc` and a lockfile. All three
+  commands pass right after `kit init --packs …,stack-node`, locally and in the cicd-actions CI.
+- **Without a stack pack, `make check`, `make test` and `make e2e` show an example** of setting
+  the commands by hand next to the "not set" message.
+
 
 ### Added
 - **A contract for running the project locally.** core adds `make dev` (`DEV_CMD`),

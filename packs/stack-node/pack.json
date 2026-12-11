@@ -1,0 +1,6 @@
+{
+  "name": "stack-node",
+  "description": "Node starter with no dependencies: sets make check / test / e2e / dev, a small HTTP app with a unit and an end-to-end test, .nvmrc and a lockfile",
+  "requires": ["core"],
+  "seedOnly": [".nvmrc", "package.json", "package-lock.json", "src/app.mjs", "src/server.mjs", "test/app.test.mjs", "e2e/health.test.mjs", "scripts/check.mjs"]
+}

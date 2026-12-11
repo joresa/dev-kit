@@ -2,20 +2,23 @@
 
 .PHONY: help check test e2e dev services-up services-down instructions-sync ai-sync ai-sync-check ai-sync-test kit-doctor kit-update kit-add
 
+# Shown when one of the three commands is not set: what setting them by hand looks like.
+KIT_CMD_EXAMPLE = Example, in Makefile:  CHECK_CMD = ./scripts/lint.sh   TEST_CMD = ./scripts/test.sh   E2E_CMD = ./scripts/e2e.sh   (stack packs: make kit-add pack=<name>)
+
 help: ## List make targets
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | sort -u \
 	  | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-22s\033[0m %s\n", $$1, $$2}'
 
 check: ## Lint + typecheck (CHECK_CMD) — run before every commit
-	@if [ -z "$(CHECK_CMD)" ]; then echo "CHECK_CMD is not set — define it in Makefile or install a stack pack"; exit 1; fi
+	@if [ -z "$(CHECK_CMD)" ]; then echo "CHECK_CMD is not set — define it in Makefile or install a stack pack"; echo "$(KIT_CMD_EXAMPLE)"; exit 1; fi
 	$(CHECK_CMD)
 
 test: ## Unit + integration tests (TEST_CMD)
-	@if [ -z "$(TEST_CMD)" ]; then echo "TEST_CMD is not set — define it in Makefile or install a stack pack"; exit 1; fi
+	@if [ -z "$(TEST_CMD)" ]; then echo "TEST_CMD is not set — define it in Makefile or install a stack pack"; echo "$(KIT_CMD_EXAMPLE)"; exit 1; fi
 	$(TEST_CMD)
 
 e2e: ## End-to-end tests (E2E_CMD)
-	@if [ -z "$(E2E_CMD)" ]; then echo "E2E_CMD is not set — define it in Makefile or install a stack pack"; exit 1; fi
+	@if [ -z "$(E2E_CMD)" ]; then echo "E2E_CMD is not set — define it in Makefile or install a stack pack"; echo "$(KIT_CMD_EXAMPLE)"; exit 1; fi
 	$(E2E_CMD)
 
 dev: ## Run the project locally (DEV_CMD)
