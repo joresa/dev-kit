@@ -28,9 +28,29 @@ jobs:
       - name: Install tools (macOS)
         if: runner.os == 'macOS'
         run: brew install bash jq shellcheck coreutils
+      # Install only what the runner image lacks. `apt-get update` refreshes every package source
+      # on the image, including ones this job never uses, so an error from one of them is a
+      # warning here: the install below still fails if a tool cannot be found.
       - name: Install tools (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y jq shellcheck
+        run: |
+          missing=""
+          for tool in jq shellcheck; do
+            command -v "$tool" >/dev/null 2>&1 || missing="$missing $tool"
+          done
+          if [ -z "$missing" ]; then echo "jq and shellcheck are already on the runner"; exit 0; fi
+          sudo apt-get update || echo "::warning::apt-get update reported an error; installing from the package lists that did refresh"
+          # shellcheck disable=SC2086 # a list of package names, split on purpose
+          sudo apt-get install -y $missing
+      # A failure caused by a tool upgrade (a new shellcheck rule, a different make) shows here first.
+      - name: Tool versions
+        run: |
+          bash --version | head -1
+          jq --version
+          shellcheck --version | sed -n 2p
+          make --version | head -1
+          node --version
+          git --version
       - name: Private-term list
         env:
           PRIVACY_TERMS: ${{ secrets.PRIVACY_TERMS }}
