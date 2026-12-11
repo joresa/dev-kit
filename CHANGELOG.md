@@ -3,7 +3,19 @@
 All notable changes to dev-kit. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning: [SemVer](https://semver.org/).
 
-## [0.10.0] — unreleased
+## [0.11.0] — unreleased
+
+### Added
+- **core: a `commit-msg` hook checks the conventional-commit rule.** A subject must be
+  `<type>[(scope)][!]: <what changed>` with a type from `feat`, `fix`, `perf`, `refactor`, `docs`,
+  `test`, `chore`, `ci`, `build`: the types the release changelog groups by. Merges, reverts and
+  `fixup!` / `squash!` / `amend!` commits pass. Packs add their own checks in
+  `.githooks/commit-msg.d/`.
+
+### Changed
+- The instructions list the full set of commit types (they named six before). A project that
+  updates gets the hook: from then on a commit with any other subject is refused.
+
 
 ### Added
 - **Day-one checklist.** `kit init` ends by printing an ordered list of first steps (set the make
