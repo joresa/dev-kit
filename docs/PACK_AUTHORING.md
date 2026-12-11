@@ -7,6 +7,7 @@ refreshes it later without losing the project's own edits.
 packs/<name>/
   pack.json          required — name, description, requires, seedOnly
   instructions.md    optional — the pack's section of CLAUDE.md / copilot-instructions.md / AGENTS.md
+  first-steps.json   optional — the pack's day-one steps (below)
   settings.json      optional — fragment merged into the project's .claude/settings.json (placeholders rendered)
   files/             optional — copied to the project root, path for path
 ```
@@ -26,6 +27,25 @@ packs/<name>/
 - `seedOnly` — files the **project owns** after the first install (a roadmap, a registry, the
   Makefile). `kit update` never touches them. Every other file is kit-owned: `kit update`
   replaces it if the project has not changed it, and writes `<file>.kit-new` if it has.
+
+## first-steps.json
+
+An ordered list of the steps a new project does once this pack is installed. `kit init` prints
+the steps of every installed pack (core first) and writes them to `docs/FIRST_STEPS.md`; `kit
+doctor` shows each as done (✅), open (☐) or not tracked (·).
+
+```json
+[{ "id": "board", "check": "board", "text": "Create the board: `make board-setup`." }]
+```
+
+`text` takes the placeholders below. `check` says how `kit doctor` tells the step is done:
+`make-vars` (`CHECK_CMD` and `TEST_CMD` are set), `commit` (the repository has a commit), `remote`
+(an `origin` remote exists), `board` (`BOARD_NUMBER` is set), or `none` for a step only a person
+can confirm. A new check is a case in `step_done` in `bin/kit`, with a test.
+
+A step whose `id` an earlier pack already used **replaces** that step, in its place in the list.
+Use it when your pack automates what the earlier step did by hand (workflow replaces core's
+`repository` step with `make repo-setup`); otherwise give the step an id of its own.
 
 ## Placeholders
 

@@ -3,6 +3,19 @@
 All notable changes to dev-kit. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning: [SemVer](https://semver.org/).
 
+## [0.10.0] — unreleased
+
+### Added
+- **Day-one checklist.** `kit init` ends by printing an ordered list of first steps (set the make
+  commands, commit, create and protect the repository, `make board-setup`, `/new-issue`,
+  `/ship-issue`) and installs it as `docs/FIRST_STEPS.md`. Packs ship their steps in
+  `first-steps.json`, so a step appears only when its pack is installed, a later pack can replace
+  a step by its id (workflow turns the manual repository step into `make repo-setup`), and
+  `kit doctor` marks each step done or open.
+
+### Changed
+- **`make help` groups targets by pack** instead of one alphabetical list.
+
 ## [0.9.0] — unreleased
 
 ### Added

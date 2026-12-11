@@ -36,7 +36,9 @@ flowchart LR
    plus anything the project already had.
 6. **Activates git hooks** — `git config core.hooksPath .githooks`.
 7. **Mirrors the AI setup for Copilot** — `make ai-sync` (below).
-8. **Optional:** `--mcp a,b` adds MCP servers to `.mcp.json`; `--skills a,b` installs
+8. **Prints the day-one steps** from each installed pack's `first-steps.json` and writes the
+   same list to `docs/FIRST_STEPS.md`. `kit doctor` marks each step done or open.
+9. **Optional:** `--mcp a,b` adds MCP servers to `.mcp.json`; `--skills a,b` installs
    third-party skills from their source.
 
 ## One AI setup for Claude Code and Copilot

@@ -1,0 +1,7 @@
+[
+  {
+    "id": "required-check",
+    "check": "none",
+    "text": "Require the `CI result` check on `{{DEFAULT_BRANCH}}`: `make repo-setup apply=1` adds it (workflow pack); without that pack, pick it in Settings → Rules after it has run once on a pull request."
+  }
+]

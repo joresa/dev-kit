@@ -1,0 +1,22 @@
+[
+  {
+    "id": "repository",
+    "check": "remote",
+    "text": "Create the repository, push `{{DEFAULT_BRANCH}}` and protect it: `make repo-setup` shows what it would do, `make repo-setup apply=1` does it."
+  },
+  {
+    "id": "board",
+    "check": "board",
+    "text": "Create the GitHub Project board and its labels: `make board-setup`."
+  },
+  {
+    "id": "first-issue",
+    "check": "none",
+    "text": "Open the first issue: `/new-issue`."
+  },
+  {
+    "id": "first-ship",
+    "check": "none",
+    "text": "Ship it: `/ship-issue <number>`."
+  }
+]

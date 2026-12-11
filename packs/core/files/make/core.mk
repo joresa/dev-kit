@@ -5,9 +5,12 @@
 # Shown when one of the three commands is not set: what setting them by hand looks like.
 KIT_CMD_EXAMPLE = Example, in Makefile:  CHECK_CMD = ./scripts/lint.sh   TEST_CMD = ./scripts/test.sh   E2E_CMD = ./scripts/e2e.sh   (stack packs: make kit-add pack=<name>)
 
-help: ## List make targets
-	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | sort -u \
-	  | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-22s\033[0m %s\n", $$1, $$2}'
+help: ## List make targets, grouped by pack (project targets first)
+	@for f in $(MAKEFILE_LIST); do \
+	  n=$$(basename "$$f" .mk); [ "$$f" = Makefile ] && n=project; \
+	  grep -hE '^[a-zA-Z0-9_-]+:.*?## ' "$$f" | sort -u \
+	    | awk -v h="$$n" 'BEGIN {FS = ":.*?## "} NR == 1 {printf "\n\033[1m%s\033[0m\n", h} {printf "  \033[36m%-22s\033[0m %s\n", $$1, $$2}'; \
+	done
 
 check: ## Lint + typecheck (CHECK_CMD) — run before every commit
 	@if [ -z "$(CHECK_CMD)" ]; then echo "CHECK_CMD is not set — define it in Makefile or install a stack pack"; echo "$(KIT_CMD_EXAMPLE)"; exit 1; fi
