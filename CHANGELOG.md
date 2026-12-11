@@ -3,7 +3,21 @@
 All notable changes to dev-kit. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning: [SemVer](https://semver.org/).
 
-## [0.6.0] — unreleased
+## [0.7.0] — unreleased
+
+### Added
+- **A contract for running the project locally.** core adds `make dev` (`DEV_CMD`),
+  `make services-up` (`SERVICES_UP_CMD`) and `make services-down` (`SERVICES_DOWN_CMD`), set the
+  same way as the three commands. `make dev` says when it is not set; the services targets do
+  nothing when the project has no services.
+- **The e2e CI job starts and stops services** with those targets, and `/write-e2e` uses them.
+- **The instructions say where seed data lives and that it is never production data**, and the
+  project section has a "Local environment" entry to fill in.
+
+### Changed
+- A project installed earlier keeps its own `Makefile`: add `DEV_CMD ?=`, `SERVICES_UP_CMD ?=`
+  and `SERVICES_DOWN_CMD ?=` there to set them. The targets work without those lines.
+
 
 ### Added
 - **The kit is reachable from an installed project.** core installs `scripts/kit/kit`, a wrapper

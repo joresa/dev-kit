@@ -9,6 +9,8 @@
 | `make check` | Lint and typecheck: before every commit |
 | `make test` | Unit and integration tests: before every pull request |
 | `make e2e` | End-to-end tests |
+| `make services-up` / `make services-down` | Start and stop what the app depends on locally |
+| `make dev` | Run the app for development |
 | `make help` | Every other target |
 
 Configuration: copy `.env.example` to `.env` and fill it in.

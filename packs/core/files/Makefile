@@ -12,6 +12,15 @@ CHECK_CMD ?=
 TEST_CMD  ?=
 E2E_CMD   ?=
 
+# Running the project locally. Optional: `make dev` says when it is not set, and the two
+# services targets do nothing when the project has no services.
+#   DEV_CMD            — run the app for development                    (make dev)
+#   SERVICES_UP_CMD    — start what it depends on: database, queue, …   (make services-up)
+#   SERVICES_DOWN_CMD  — stop them                                      (make services-down)
+DEV_CMD           ?=
+SERVICES_UP_CMD   ?=
+SERVICES_DOWN_CMD ?=
+
 .DEFAULT_GOAL := help
 -include make/*.mk
 

@@ -31,6 +31,14 @@ Claude Code, Copilot CLI and VS Code); secrets in it are `${VAR}` references, ne
   before every PR, `make e2e` for end-to-end. Each project sets `CHECK_CMD`, `TEST_CMD` and
   `E2E_CMD` once (in `Makefile` or a stack pack); every procedure in this file calls the `make`
   target, never a stack-specific command, so the workflow is the same in every stack.
+- **Running it locally.** `make services-up` starts what the project depends on (database, queue,
+  …), `make dev` runs the app, `make services-down` stops the services. They run `SERVICES_UP_CMD`,
+  `DEV_CMD` and `SERVICES_DOWN_CMD`, set the same way as the three commands. Agents use these
+  targets too, never a hand-typed start command, so a local run and CI start the same things.
+- **Seed data is invented, never production data.** Seed and fixture data lives in the repository,
+  beside the code that loads it (the project section below names the folder). It never contains
+  a copy, export or sample of production data, or a real person's details: a development
+  database is shared, backed up and pasted into chats far more freely than production.
 - **A refusal is the gate working.** When a hook, guard test or tool refuses, fix the cause.
   Never `--no-verify`, never override a data-loss prompt, never skip or disable a test to get green.
 - **Report faithfully.** Say what was run, what passed, what was skipped and why.

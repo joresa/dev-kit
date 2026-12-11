@@ -14,6 +14,9 @@ paths:
 - `make check`, `make test` and `make e2e` run `CHECK_CMD`, `TEST_CMD` and `E2E_CMD`. Change
   those variables; never put stack commands in the targets themselves, so every procedure stays
   the same in every stack.
+- `make dev`, `make services-up` and `make services-down` run `DEV_CMD`, `SERVICES_UP_CMD` and
+  `SERVICES_DOWN_CMD` the same way. An unset services command is a no-op, because CI calls those
+  targets around `make e2e` in every project.
 - Pack targets live in `make/<pack>.mk` and are prefixed with the pack name so they cannot clash.
   Files in `make/` that dev-kit installs are replaced by `kit update`; put project targets in
   `Makefile` or a `make/project.mk` of your own.

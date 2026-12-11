@@ -66,8 +66,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-project
-      # Start what e2e needs here (database service container, app server, browsers…).
+      # The same targets a developer runs locally. `make services-up` starts what the project
+      # depends on (SERVICES_UP_CMD; a no-op when the project has none). The app itself is started
+      # by E2E_CMD: most end-to-end runners can start a server and wait for it.
+      - run: make services-up
       - run: make e2e
+      - if: ${{ always() }}
+        run: make services-down
 
   # One stable name to mark as a required status check in branch protection. It fails when any
   # job above failed or was cancelled; a skipped job is reported in the summary, not hidden.

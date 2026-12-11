@@ -43,7 +43,8 @@ Write an end-to-end spec for: $ARGUMENTS
    - Cover the error path for each happy path (validation message, server error surfaced).
    - Never mock the thing under test. A spec that is skipped, has no assertions, or only passes
      because the behaviour is stubbed is not coverage.
-6. **Run it** — the single spec first, then `make e2e`. Record the exact command and whether it
+6. **Run it** — `make services-up` first when the project has services (CI does the same), then
+   the single spec, then `make e2e`; `make services-down` when done. Record the exact command and whether it
    ran headless. Fix flakiness at the cause; never add retries or sleeps to hide it.
 7. **Update the QA docs — mandatory:**
    - add the spec path to the module's `owns.specs` in `docs/testing/qa-module-registry.json`;

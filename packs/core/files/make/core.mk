@@ -1,6 +1,6 @@
 # dev-kit core targets — managed by dev-kit (`kit update` replaces this file).
 
-.PHONY: help check test e2e instructions-sync ai-sync ai-sync-check ai-sync-test kit-doctor kit-update kit-add
+.PHONY: help check test e2e dev services-up services-down instructions-sync ai-sync ai-sync-check ai-sync-test kit-doctor kit-update kit-add
 
 help: ## List make targets
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | sort -u \
@@ -17,6 +17,20 @@ test: ## Unit + integration tests (TEST_CMD)
 e2e: ## End-to-end tests (E2E_CMD)
 	@if [ -z "$(E2E_CMD)" ]; then echo "E2E_CMD is not set — define it in Makefile or install a stack pack"; exit 1; fi
 	$(E2E_CMD)
+
+dev: ## Run the project locally (DEV_CMD)
+	@if [ -z "$(DEV_CMD)" ]; then echo "DEV_CMD is not set — define it in Makefile or install a stack pack"; exit 1; fi
+	$(DEV_CMD)
+
+# A project without services is a valid project, and CI calls these two before and after e2e,
+# so an unset command is said out loud and is not a failure.
+services-up: ## Start what the project depends on locally: database, queue, … (SERVICES_UP_CMD)
+	@if [ -z "$(SERVICES_UP_CMD)" ]; then echo "SERVICES_UP_CMD is not set — no services to start (define it in Makefile or install a stack pack)"; fi
+	$(SERVICES_UP_CMD)
+
+services-down: ## Stop the local services (SERVICES_DOWN_CMD)
+	@if [ -z "$(SERVICES_DOWN_CMD)" ]; then echo "SERVICES_DOWN_CMD is not set — no services to stop (define it in Makefile or install a stack pack)"; fi
+	$(SERVICES_DOWN_CMD)
 
 instructions-sync: ## Copy CLAUDE.md to .github/copilot-instructions.md and AGENTS.md
 	@mkdir -p .github

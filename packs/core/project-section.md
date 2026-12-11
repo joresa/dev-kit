@@ -7,6 +7,10 @@
 
 _Describe the layers and the one rule per layer that must never be broken._
 
+### Local environment
+
+_What `make services-up` starts, the URL `make dev` serves, and the folder that holds seed data._
+
 ### Business rules
 
 _Rules the code must always honour (data scoping, money handling, …)._

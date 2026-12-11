@@ -19,7 +19,9 @@
 #     once, never over an existing file; `--owner` fills CODEOWNERS and `kit doctor` reports a missing one
 # 12. kit wrapper (scripts/kit/kit): KIT, then ../dev-kit, then a cached clone at the recorded
 #     commit (the newest for `update`); warns about a kit older than the project
-# 13. privacy scan: no email addresses, GitHub Project IDs or private terms in shipped content
+# 13. local environment: make dev / services-up / services-down run their commands; dev fails when
+#     unset, the services targets do nothing; the e2e CI job calls them
+# 14. privacy scan: no email addresses, GitHub Project IDs or private terms in shipped content
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -429,6 +431,28 @@ check "the real kit runs through the wrapper" bash -c "cd '$d' && KIT='$ROOT' sc
 if [[ -x /bin/bash ]] && (($(/bin/bash -c 'echo "${BASH_VERSINFO[0]}"') < 4)); then
   check "the wrapper itself runs on bash 3" bash -c "$(declare -f wrap); d='$d' origin='$origin' wk='$wk'; wrap env KIT='$wk/named' /bin/bash scripts/kit/kit doctor | grep -q 'ran=named'"
 fi
+
+echo "▶ local environment"
+d="$WORK/localenv"
+"$KIT" init "$d" --name "Local Env" --repo test-owner/local-env --packs cicd-actions > /dev/null 2>&1
+mk() { make --no-print-directory -C "$d" "$@" 2>&1; }
+dev_unset() { local out; out="$(mk dev)" && return 1; grep -q 'DEV_CMD is not set' <<<"$out"; }
+check "make dev fails with the 'not set' message" dev_unset
+check "make dev runs DEV_CMD" bash -c "$(declare -f mk); d='$d'; mk dev DEV_CMD='echo app-started' | grep -qx 'app-started'"
+for t in up down; do
+  var="SERVICES_$(tr '[:lower:]' '[:upper:]' <<<"$t")_CMD"
+  check "make services-$t does nothing, and says so, when unset" bash -c "$(declare -f mk); d='$d'; mk services-$t | grep -q '$var is not set'"
+  check "make services-$t runs $var" bash -c "$(declare -f mk); d='$d'; mk services-$t $var='echo services-$t-ran' | grep -qx 'services-$t-ran'"
+done
+up_fails() { ! mk services-up SERVICES_UP_CMD=false > /dev/null; }
+check "a failing SERVICES_UP_CMD fails the target" up_fails
+echo 'DEV_CMD = echo from-makefile' >> "$d/Makefile"
+check "DEV_CMD set in the Makefile is used" bash -c "$(declare -f mk); d='$d'; mk dev | grep -qx 'from-makefile'"
+check "make help lists the three targets" bash -c "$(declare -f mk); d='$d'; out=\"\$(mk help)\"; grep -q 'Run the project locally' <<<\"\$out\" && grep -q 'services-up' <<<\"\$out\" && grep -q 'services-down' <<<\"\$out\""
+ci="$d/.github/workflows/ci.yml"
+e2e_job_order() { [[ "$(grep -nE 'run: make (services-up|e2e|services-down)$' "$ci" | sed 's/.*make //' | tr '\n' ' ')" == "services-up e2e services-down " ]]; }
+check "the e2e CI job runs services-up, e2e, services-down in that order" e2e_job_order
+check "the instructions carry the seed-data rule" grep -q 'never production data' "$d/CLAUDE.md"
 
 echo "▶ privacy scan"
 scan_paths=("$ROOT/packs" "$ROOT/docs" "$ROOT/README.md" "$ROOT/bin" "$ROOT/catalog" "$ROOT/plugins" "$ROOT/tools" "$ROOT/.claude-plugin" "$ROOT/.github" "$ROOT/CONTRIBUTING.md" "$ROOT/CLAUDE.md")
