@@ -3,7 +3,17 @@
 All notable changes to dev-kit. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning: [SemVer](https://semver.org/).
 
-## [0.5.0] — unreleased
+## [0.6.0] — unreleased
+
+### Added
+- **The kit is reachable from an installed project.** core installs `scripts/kit/kit`, a wrapper
+  that finds the kit by itself: `KIT=<dir>`, then `../dev-kit`, then a clone it keeps in
+  `~/.cache/dev-kit`. From the cache, `update` runs the newest kit and every other command runs
+  the commit the project was installed from. It warns when a checkout is older than the project.
+- **`make kit-update` and `make kit-add pack=…`**, and `make kit-doctor` no longer needs `KIT=`.
+- **cicd-actions: optional `kit doctor` step in CI**, switched on with the repository variable
+  `RUN_KIT_DOCTOR=true`.
+
 
 ### Added
 - **The files the instructions refer to now exist after install.** core installs `.env.example`,

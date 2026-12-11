@@ -1,6 +1,6 @@
 # dev-kit core targets — managed by dev-kit (`kit update` replaces this file).
 
-.PHONY: help check test e2e instructions-sync ai-sync ai-sync-check ai-sync-test kit-doctor
+.PHONY: help check test e2e instructions-sync ai-sync ai-sync-check ai-sync-test kit-doctor kit-update kit-add
 
 help: ## List make targets
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | sort -u \
@@ -32,5 +32,13 @@ ai-sync-check: ## Fail if the Copilot copies of .claude/ agents, skills or rules
 ai-sync-test: ## Run the ai-sync generator's tests
 	@node --test scripts/kit/core-ai-sync.test.mjs
 
-kit-doctor: ## Check the dev-kit install (needs the kit checkout: KIT=../dev-kit)
-	@$(or $(KIT),../dev-kit)/bin/kit doctor --project .
+# scripts/kit/kit finds the kit: KIT=<dir>, then ../dev-kit, then a cached clone it fetches itself.
+kit-doctor: ## Check the dev-kit install
+	@scripts/kit/kit doctor
+
+kit-update: ## Pull newer pack files from dev-kit (local edits are kept)
+	@scripts/kit/kit update
+
+kit-add: ## Add packs to this project (pack=<name>[,<name>])
+	@if [ -z "$(pack)" ]; then echo "usage: make kit-add pack=<name>[,<name>]"; exit 1; fi
+	@scripts/kit/kit add "$(pack)"

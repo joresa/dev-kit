@@ -91,6 +91,15 @@ Files listed in a pack's `seedOnly` (the roadmap, the ops ledger, the `Makefile`
 own `README.md`, `.env.example`, `SECURITY.md`, `.github/CODEOWNERS` and ADR index) are installed
 once and then belong to the project. One that already exists is never touched, at `init` included.
 
+## Reaching the kit from a project
+
+A project does not contain the kit, only what the kit wrote. `scripts/kit/kit` (core pack) finds
+it: `KIT=<dir>`, then `../dev-kit`, then a clone of the kit's repository kept in
+`~/.cache/dev-kit`. From the cache, `update` checks out the newest kit; every other command checks
+out the commit recorded in `.kit/kit.json`, so the kit that checks a project is the kit that wrote
+it. `make kit-doctor`, `make kit-update` and `make kit-add pack=…` go through it. `KIT_REPO` names
+another repository to clone from (a fork), `KIT_CACHE` another place to keep it.
+
 ## The contract that keeps packs independent
 
 Packs never assume a stack. They call **`make check`**, **`make test`** and **`make e2e`**, and

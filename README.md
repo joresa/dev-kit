@@ -111,6 +111,11 @@ against the code, and reference pages, all in one place, reviewed in PRs like co
 | `kit skills list \| add \| update \| remove <name>` | Third-party skills, fetched from their repository at a pinned commit |
 | `kit mcp list \| add <name>` | Adds MCP servers to `.mcp.json` (`kit init --mcp` does it at install) |
 
+Inside an installed project the kit is one `make` target away: `make kit-doctor`,
+`make kit-update` and `make kit-add pack=<name>` call `scripts/kit/kit`, which uses `KIT=<dir>`,
+then a `../dev-kit` checkout, then a clone it fetches and keeps in `~/.cache/dev-kit`. A teammate
+who clones the project needs no kit checkout of their own.
+
 Requirements: bash 4+, git, jq. macOS ships bash 3.2: run `brew install bash` once (Homebrew puts
 it ahead of `/bin` on `PATH`); everyone who runs the project's `make` targets needs it, and
 `kit doctor` checks it. The workflow pack also needs the GitHub CLI (`gh`); pack

@@ -42,6 +42,11 @@ jobs:
       # - run: pip install -e ".[dev]"
       - uses: ./.github/actions/setup-project
       - run: make check
+      # Optional: also check the dev-kit install (instruction files in sync, no unrendered
+      # placeholders, Copilot copies current). Turn on with the repository variable
+      # RUN_KIT_DOCTOR=true. A CI clone has no hooks path set, so it is set here first.
+      - if: ${{ vars.RUN_KIT_DOCTOR == 'true' }}
+        run: git config core.hooksPath .githooks && make kit-doctor
 
   test:
     name: Test (unit + integration)

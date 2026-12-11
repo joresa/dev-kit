@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# kit — run dev-kit against this project without knowing where the kit is.
+# Managed by dev-kit (core pack); `kit update` replaces this file.
+#
+#   scripts/kit/kit doctor            check the install        (make kit-doctor)
+#   scripts/kit/kit update            pull newer pack files    (make kit-update)
+#   scripts/kit/kit add <pack>[,…]    add packs                (make kit-add pack=…)
+#   scripts/kit/kit skills|mcp …      third-party skills and MCP servers
+#
+# Where the kit comes from, first match wins:
+#   1. KIT=<dir>        a kit checkout you name;
+#   2. ../dev-kit       a checkout beside this project;
+#   3. a cached clone   of KIT_REPO in KIT_CACHE (default ~/.cache/dev-kit), fetched on demand.
+#                       `update` uses the newest kit; every other command uses the commit this
+#                       project was installed from, recorded in .kit/kit.json, so the kit that
+#                       checks the project is the kit that wrote it.
+# A checkout from 1 or 2 is used as it is; when its VERSION is older than the project's, the
+# wrapper says so, because an older kit would write older files over newer ones.
+#
+# Works on bash 3.2 (stock macOS) on purpose: bin/kit explains the bash 4 requirement itself.
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+lock="$root/.kit/kit.json"
+KIT_REPO="${KIT_REPO:-https://github.com/joresa/dev-kit.git}"
+KIT_CACHE="${KIT_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/dev-kit}"
+
+say() { printf '%s\n' "$*" >&2; }
+die() { say "❌ $*"; exit 1; }
+
+[ -f "$lock" ] || die "$root has no .kit/kit.json: this project has no dev-kit install"
+command -v jq >/dev/null 2>&1 || die "jq is needed to read .kit/kit.json"
+[ $# -gt 0 ] || { sed -n '2,8p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2; exit 1; }
+
+want_version="$(jq -r '.kitVersion // empty' "$lock")"
+want_commit="$(jq -r '.kitCommit // empty' "$lock")"
+
+older() { # older <a> <b> — true when version a is lower than version b (numeric, dot-separated)
+  local a="$1" b="$2" i x y
+  for i in 1 2 3; do
+    x="$(printf '%s' "$a" | cut -d. -f"$i" | tr -cd '0-9')"; y="$(printf '%s' "$b" | cut -d. -f"$i" | tr -cd '0-9')"
+    x="${x:-0}"; y="${y:-0}"
+    [ "$x" -lt "$y" ] && return 0
+    [ "$x" -gt "$y" ] && return 1
+  done
+  return 1
+}
+
+cached_kit() { # clone or refresh the cache, check out the right commit, print its path
+  local dir="$KIT_CACHE/checkout" target
+  command -v git >/dev/null 2>&1 || die "git is needed to fetch dev-kit"
+  if [ ! -d "$dir/.git" ]; then
+    say "Fetching dev-kit from $KIT_REPO into $dir"
+    mkdir -p "$KIT_CACHE"
+    git clone -q "$KIT_REPO" "$dir" || die "could not clone $KIT_REPO (set KIT=<dir> to use a checkout you already have)"
+  else
+    git -C "$dir" fetch -q origin || say "⚠️  could not refresh $dir from $KIT_REPO: using what is cached"
+  fi
+  target="$(git -C "$dir" rev-parse -q --verify 'origin/HEAD^{commit}' 2>/dev/null || git -C "$dir" rev-parse HEAD)"
+  if [ "$1" != update ]; then
+    if [ -n "$want_commit" ] && git -C "$dir" rev-parse -q --verify "$want_commit^{commit}" >/dev/null 2>&1; then
+      target="$want_commit"
+    else
+      say "⚠️  commit '${want_commit:-none}' recorded in .kit/kit.json is not in $KIT_REPO: using the newest kit"
+    fi
+  fi
+  git -C "$dir" checkout -q --detach "$target" || die "could not check out $target in $dir"
+  printf '%s' "$dir"
+}
+
+if [ -n "${KIT:-}" ]; then
+  [ -x "$KIT/bin/kit" ] || die "KIT=$KIT has no bin/kit"
+  kit="$KIT"
+elif [ -x "$root/../dev-kit/bin/kit" ]; then
+  kit="$root/../dev-kit"
+else
+  kit="$(cached_kit "$1")"
+fi
+
+have_version="$(cat "$kit/VERSION" 2>/dev/null || true)"
+if [ -n "$want_version" ] && [ -n "$have_version" ] && older "$have_version" "$want_version"; then
+  say "⚠️  the kit at $kit is $have_version, older than this project's $want_version: update that checkout (git -C \"$kit\" pull) before '$1'"
+fi
+
+cmd="$1"; shift
+exec "$kit/bin/kit" "$cmd" "$@" --project "$root"

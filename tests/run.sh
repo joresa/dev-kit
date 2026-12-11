@@ -17,7 +17,9 @@
 #     and `kit doctor` checks the bash on PATH
 # 11. project files: .env.example, README, SECURITY.md, CODEOWNERS and the ADR folder are installed
 #     once, never over an existing file; `--owner` fills CODEOWNERS and `kit doctor` reports a missing one
-# 12. privacy scan: no email addresses, GitHub Project IDs or private terms in shipped content
+# 12. kit wrapper (scripts/kit/kit): KIT, then ../dev-kit, then a cached clone at the recorded
+#     commit (the newest for `update`); warns about a kit older than the project
+# 13. privacy scan: no email addresses, GitHub Project IDs or private terms in shipped content
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -35,7 +37,7 @@ export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com
 
 echo "▶ shellcheck"
 mapfile -t shells < <(
-  { echo "$KIT"; echo "$ROOT/tests/run.sh"
+  { echo "$KIT"; echo "$ROOT/tests/run.sh"; echo "$ROOT/packs/core/files/scripts/kit/kit"
     find "$ROOT/packs" "$ROOT/tools" -type f \( -name '*.sh' -o -path '*/.githooks/*' \) ; } | sort -u)
 if command -v shellcheck >/dev/null 2>&1; then
   for f in "${shells[@]}"; do
@@ -388,6 +390,45 @@ jq 'del(.vars.CODE_OWNER)' "$d/.kit/kit.json" > "$d/.kit/kit.json.tmp" && mv "$d
 rm "$d/.github/CODEOWNERS"
 "$KIT" update --project "$d" > /dev/null 2>&1
 check "update renders CODEOWNERS for a project without the variable" bash -c "test -s '$d/.github/CODEOWNERS' && ! grep -q '{{' '$d/.github/CODEOWNERS'"
+
+echo "▶ kit wrapper"
+# A stand-in kit: bin/kit prints which kit ran and what it was given, so each lookup is visible.
+fake_kit() { # fake_kit <dir> <label> <version>
+  mkdir -p "$1/bin"
+  printf '#!/bin/sh\necho "ran=%s args=$*"\n' "$2" > "$1/bin/kit"; chmod +x "$1/bin/kit"
+  echo "$3" > "$1/VERSION"
+}
+wk="$WORK/wrapper"; d="$wk/app"
+"$KIT" init "$d" --name "Wrapper Test" --repo test-owner/wrapper-test --packs core > /dev/null 2>&1
+proj_version="$(jq -r .kitVersion "$d/.kit/kit.json")"
+check "the wrapper is installed and executable" test -x "$d/scripts/kit/kit"
+fake_kit "$wk/named" named "$proj_version"
+origin="$wk/origin"; fake_kit "$origin" pinned "$proj_version"
+git -C "$origin" init -q -b main && git -C "$origin" add -A && git -C "$origin" commit -qm "pinned"
+pinned="$(git -C "$origin" rev-parse HEAD)"
+fake_kit "$origin" newest "$proj_version"; git -C "$origin" commit -qam "newest"
+jq --arg c "$pinned" '.kitCommit = $c' "$d/.kit/kit.json" > "$d/.kit/kit.json.tmp" && mv "$d/.kit/kit.json.tmp" "$d/.kit/kit.json"
+wrap() { (cd "$d" && env -u KIT KIT_REPO="$origin" KIT_CACHE="$wk/cache" "$@" 2>&1); }
+check "3. no KIT and no ../dev-kit: clones, and doctor runs the recorded commit" bash -c "$(declare -f wrap); d='$d' origin='$origin' wk='$wk'; wrap scripts/kit/kit doctor | grep -q 'ran=pinned args=doctor --project'"
+check "   update runs the newest kit from the cache" bash -c "$(declare -f wrap); d='$d' origin='$origin' wk='$wk'; wrap scripts/kit/kit update | grep -q 'ran=newest args=update --project'"
+check "   and doctor goes back to the recorded commit" bash -c "$(declare -f wrap); d='$d' origin='$origin' wk='$wk'; wrap scripts/kit/kit doctor | grep -q 'ran=pinned'"
+check "   make kit-add passes the pack through" bash -c "$(declare -f wrap); d='$d' origin='$origin' wk='$wk'; wrap make --no-print-directory kit-add pack=guards | grep -q 'ran=pinned args=add guards --project'"
+no_pack() { ! (cd "$d" && make --no-print-directory kit-add > /dev/null 2>&1); }
+check "   make kit-add without pack= is refused" no_pack
+jq '.kitCommit = "0000000"' "$d/.kit/kit.json" > "$d/.kit/kit.json.tmp" && mv "$d/.kit/kit.json.tmp" "$d/.kit/kit.json"
+check "   an unknown recorded commit falls back to the newest, and says so" bash -c "$(declare -f wrap); d='$d' origin='$origin' wk='$wk'; out=\"\$(wrap scripts/kit/kit doctor)\"; grep -q 'ran=newest' <<<\"\$out\" && grep -q 'is not in' <<<\"\$out\""
+fake_kit "$wk/dev-kit" sibling "$proj_version"
+check "2. ../dev-kit wins over the cache" bash -c "$(declare -f wrap); d='$d' origin='$origin' wk='$wk'; wrap scripts/kit/kit doctor | grep -q 'ran=sibling'"
+check "1. KIT wins over ../dev-kit" bash -c "$(declare -f wrap); d='$d' origin='$origin' wk='$wk'; wrap env KIT='$wk/named' make --no-print-directory kit-doctor | grep -q 'ran=named args=doctor'"
+check "a kit as new as the project gives no warning" bash -c "$(declare -f wrap); d='$d' origin='$origin' wk='$wk'; ! wrap env KIT='$wk/named' scripts/kit/kit doctor | grep -q 'older than'"
+fake_kit "$wk/old" old 0.0.1
+check "a kit older than the project is reported" bash -c "$(declare -f wrap); d='$d' origin='$origin' wk='$wk'; wrap env KIT='$wk/old' scripts/kit/kit doctor | grep -q 'is 0.0.1, older than this project'"
+bad_kit() { ! (cd "$d" && KIT="$wk/nowhere" scripts/kit/kit doctor > /dev/null 2>&1); }
+check "KIT pointing at nothing is an error, not a silent fallback" bad_kit
+check "the real kit runs through the wrapper" bash -c "cd '$d' && KIT='$ROOT' scripts/kit/kit doctor 2>&1 | grep -q 'kit version:'"
+if [[ -x /bin/bash ]] && (($(/bin/bash -c 'echo "${BASH_VERSINFO[0]}"') < 4)); then
+  check "the wrapper itself runs on bash 3" bash -c "$(declare -f wrap); d='$d' origin='$origin' wk='$wk'; wrap env KIT='$wk/named' /bin/bash scripts/kit/kit doctor | grep -q 'ran=named'"
+fi
 
 echo "▶ privacy scan"
 scan_paths=("$ROOT/packs" "$ROOT/docs" "$ROOT/README.md" "$ROOT/bin" "$ROOT/catalog" "$ROOT/plugins" "$ROOT/tools" "$ROOT/.claude-plugin" "$ROOT/.github" "$ROOT/CONTRIBUTING.md" "$ROOT/CLAUDE.md")
