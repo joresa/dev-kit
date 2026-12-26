@@ -299,6 +299,13 @@ cmd_list() {
   done
 }
 
+# Every stack pack ships make/stack.mk, so a second one replaces the first one's commands.
+warn_second_stack() { # warn_second_stack <pack>...
+  local p; local -a stacks=()
+  for p in "$@"; do [[ "$p" != stack-* ]] || stacks+=("$p"); done
+  ((${#stacks[@]} < 2)) || warn "${#stacks[@]} stack packs (${stacks[*]}): make check, test, e2e and dev run only ${stacks[-1]}. Set CHECK_CMD, TEST_CMD and E2E_CMD in the Makefile to run them all."
+}
+
 cmd_init() {
   local dir="" name="" repo="" pack_list="" board="" branch="main" hub="pages" mcp_list="" skill_list="" owner=""
   while (($#)); do
@@ -336,7 +343,8 @@ cmd_init() {
   IFS=',' read -r -a requested <<<"$pack_list"
   mapfile -t ordered < <(resolve_packs "${requested[@]}")
 
-  local slug; slug="$(tr '[:upper:] ' '[:lower:]-' <<<"$name" | tr -cd 'a-z0-9-')"
+  local slug; slug="$(tr '[:upper:] ' '[:lower:]-' <<<"$name" | tr -cd 'a-z0-9-' | sed -E 's/^-+//; s/-+$//')"
+  [[ -n "$slug" ]] || slug="app" # a name with no Latin letters or digits still needs a valid slug
   mkdir -p "$dir/.kit"
   jq -n --arg name "$name" --arg slug "$slug" --arg repo "$repo" --arg board "$board" --arg hub "$hub" \
         --arg branch "$branch" --arg kv "$KIT_VERSION" --arg owner "$owner" \
@@ -358,6 +366,7 @@ cmd_init() {
   ((${#skill_names[@]})) && ai_sync "$dir"
   info ""
   info "✅ Installed: ${ordered[*]}"
+  warn_second_stack "${ordered[@]}"
   info ""
   info "First steps (also in docs/FIRST_STEPS.md; 'kit doctor' shows which are still open):"
   print_first_steps "$dir"
@@ -386,6 +395,7 @@ cmd_add() {
     "$lock" > "$lock.tmp" && mv "$lock.tmp" "$lock"
   apply_packs "$dir" update
   info "✅ Packs now: ${ordered[*]}"
+  warn_second_stack "${ordered[@]}"
 }
 
 cmd_update() {

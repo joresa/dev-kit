@@ -24,7 +24,8 @@
 # 14. stack-node: check, test and e2e pass right after install, npm ci accepts the lockfile, the
 #     project's own Makefile value wins; without a stack pack the message shows how to set them
 # 15. stack-python: check, test and e2e pass right after install with nothing downloaded, .venv is
-#     used when it exists, the project's own Makefile value wins, build output is ignored by git
+#     used when it exists, the project's own Makefile value wins, build output is ignored by git;
+#     a second stack pack warns; the project slug is always a valid package name
 # 16. after release: make deploy (needs DEPLOY_CMD and env=), the deploy workflow skeleton, the
 #     observability checklist and audit dimension, incident and review templates
 # 17. day-one steps: printed by init, written to docs/FIRST_STEPS.md, pack-scoped (a later pack
@@ -543,9 +544,26 @@ else
 fi
 mkdir -p "$d/.venv/bin" && : > "$d/.venv/bin/python"
 check "the make targets use .venv when it exists" bash -c "make --no-print-directory -n -C '$d' test | grep -q ' .venv/bin/python -m unittest'"
+echo 9.9 > "$d/.python-version"
+py_wrong_version() { local out; out="$(make --no-print-directory -C "$d" "$1" 2>&1)" && return 1; grep -q 'Python 9.9 not found' <<<"$out"; }
+for t in stack-install stack-lock; do check "make $t refuses a Python other than .python-version" py_wrong_version "$t"; done
+if command -v python3 >/dev/null 2>&1; then
+  python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])' > "$d/.python-version"
+  echo 'some-package==1.0' > "$d/requirements.txt"
+  py_lock_refuses() { local out; out="$(make --no-print-directory -C "$d" stack-lock 2>&1)" && return 1; grep -q 'written by hand' <<<"$out" && grep -qx 'some-package==1.0' "$d/requirements.txt"; }
+  check "make stack-lock keeps a hand-written requirements.txt" py_lock_refuses
+fi
 rm -r "$d/.venv"
 sed -i.bak 's/^TEST_CMD  ?=$/TEST_CMD  ?= echo project-own-test/' "$d/Makefile" && rm "$d/Makefile.bak"
 check "a command set in the project's Makefile wins over the stack pack" bash -c "make --no-print-directory -C '$d' test | grep -qx 'project-own-test'"
+d="$WORK/twostacks"
+"$KIT" init "$d" --name "Café (é)" --repo test-owner/two-stacks --packs stack-node > "$WORK/one-stack.log" 2>&1
+check "one stack pack gives no warning" bash -c "! grep -q 'stack packs' '$WORK/one-stack.log'"
+"$KIT" add stack-python --project "$d" > "$WORK/two-stacks.log" 2>&1
+check "adding a second stack pack warns that only the last one runs" grep -q '2 stack packs (stack-node stack-python): .* run only stack-python' "$WORK/two-stacks.log"
+check "the project slug has no dash at either end" jq -e '.vars.PROJECT_SLUG == "caf"' "$d/.kit/kit.json"
+"$KIT" init "$WORK/noslug" --name "日本" --repo test-owner/no-slug > /dev/null 2>&1
+check "a name with no Latin letters gets the slug app" jq -e '.vars.PROJECT_SLUG == "app"' "$WORK/noslug/.kit/kit.json"
 
 echo "▶ after release"
 d="$WORK/afterrel"

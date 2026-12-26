@@ -19,14 +19,30 @@ ifeq ($(strip $(DEV_CMD)),)
 DEV_CMD = PYTHONPATH=src $(STACK_PYTHON) -m app.server
 endif
 
-.PHONY: stack-install stack-lock
+# The interpreter .python-version names, for the two targets below; empty when it is not installed.
+STACK_PYTHON_PIN = $(shell cut -d. -f1,2 .python-version)
+STACK_BASE_PYTHON = $(shell for p in python$(STACK_PYTHON_PIN) python3; do \
+	"$$p" -c 'import sys; sys.exit("%d.%d" % sys.version_info[:2] != "$(STACK_PYTHON_PIN)")' 2>/dev/null \
+	&& echo "$$p" && break; done)
 
-stack-install: ## Create .venv and install exactly what the lockfiles say
-	python3 -m venv .venv
+.PHONY: stack-install stack-lock stack-python-found
+
+stack-python-found:
+	@if [ -z "$(STACK_BASE_PYTHON)" ]; then \
+	  echo "Python $(STACK_PYTHON_PIN) not found: install it, or change .python-version"; exit 1; fi
+
+stack-install: stack-python-found ## Recreate .venv with exactly what the lockfiles say
+	$(STACK_BASE_PYTHON) -m venv --clear .venv
 	.venv/bin/python -m pip install -r requirements.txt -r requirements-dev.txt
+	@git check-ignore -q src/app/__pycache__/x.pyc || \
+	  echo "Add these lines to .gitignore: .venv/ .venv-lock/ __pycache__/ *.egg-info/"
 
-stack-lock: ## Refresh requirements.txt and requirements-dev.txt from pyproject.toml
-	python3 -m venv .venv
-	.venv/bin/python -m pip install --quiet pip-tools
-	.venv/bin/python -m piptools compile --quiet --strip-extras --output-file requirements.txt pyproject.toml
-	.venv/bin/python -m piptools compile --quiet --strip-extras --extra dev --constraint requirements.txt --output-file requirements-dev.txt pyproject.toml
+# pip-tools has its own environment, so .venv holds only what the lockfiles list.
+stack-lock: stack-python-found ## Refresh requirements.txt and requirements-dev.txt from pyproject.toml
+	@for f in requirements.txt requirements-dev.txt; do \
+	  if [ -s $$f ] && ! grep -qE 'pip-compile|make stack-lock' $$f; then \
+	    echo "$$f was written by hand: move its entries into pyproject.toml, delete it, then run this again"; exit 1; fi; done
+	$(STACK_BASE_PYTHON) -m venv .venv-lock
+	.venv-lock/bin/python -m pip install --quiet pip-tools
+	CUSTOM_COMPILE_COMMAND="make stack-lock" .venv-lock/bin/python -m piptools compile --quiet --strip-extras --output-file requirements.txt pyproject.toml
+	CUSTOM_COMPILE_COMMAND="make stack-lock" .venv-lock/bin/python -m piptools compile --quiet --strip-extras --extra dev --constraint requirements.txt --output-file requirements-dev.txt pyproject.toml

@@ -3,7 +3,7 @@
 All notable changes to dev-kit. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning: [SemVer](https://semver.org/).
 
-## [0.12.0] — unreleased
+## [0.14.0] — unreleased
 
 ### Added
 - **`stack-python`, a Python stack pack.** A starter with no dependencies: `make check`,
@@ -13,8 +13,15 @@ versioning: [SemVer](https://semver.org/).
   the lockfiles from `pyproject.toml`.
 
 ### Changed
-- **A new project's `.gitignore` covers Python** (`.venv/`, `__pycache__/`, `*.egg-info/`). A
-  project installed earlier keeps its own file: add those three lines when adding `stack-python`.
+- **A new project's `.gitignore` covers Python** (`.venv/`, `.venv-lock/`, `__pycache__/`,
+  `*.egg-info/`). A project installed earlier keeps its own file: add those lines when adding
+  `stack-python` (`make stack-install` says so when they are missing).
+- **`kit init` and `kit add` warn about a second stack pack**, because only the last one's commands
+  run.
+
+### Fixed
+- The project slug no longer starts or ends with a dash, and is never empty, when the project name
+  has characters outside `a-z` and `0-9`. Package managers refuse such a name.
 
 ## [0.10.0] — unreleased
 
