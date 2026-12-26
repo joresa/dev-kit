@@ -1,9 +1,23 @@
 # Changelog
 
 All notable changes to dev-kit. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
-versioning: [SemVer](https://semver.org/).
+versioning: [SemVer](https://semver.org/). 0.12.0 is the first tagged release; for the versions before
+it, the date is the day the change was made.
 
-## [0.11.0] — unreleased
+## [0.12.0] — 2026-12-26
+
+The first tagged release.
+
+### Changed
+- **`make kit-update` takes the latest release**, not the newest commit on `main`, when the kit
+  comes from the cache. A project installed from something newer than the latest release gets the
+  newest commit, so an update never goes back to an older kit. A project installed before this
+  version still runs its old wrapper once, so its next update takes the newest commit.
+
+### Fixed
+- The changelog has a heading for every version again (0.4.2 and 0.5.0 to 0.8.0 had lost theirs).
+
+## [0.11.0] — 2026-12-10
 
 ### Added
 - **core: a `commit-msg` hook checks the conventional-commit rule.** A subject must be
@@ -16,7 +30,7 @@ versioning: [SemVer](https://semver.org/).
 - The instructions list the full set of commit types (they named six before). A project that
   updates gets the hook: from then on a commit with any other subject is refused.
 
-## [0.10.0] — unreleased
+## [0.10.0] — 2026-12-10
 
 ### Added
 - **Day-one checklist.** `kit init` ends by printing an ordered list of first steps (set the make
@@ -29,7 +43,7 @@ versioning: [SemVer](https://semver.org/).
 ### Changed
 - **`make help` groups targets by pack** instead of one alphabetical list.
 
-## [0.9.0] — unreleased
+## [0.9.0] — 2026-12-10
 
 ### Added
 - **`make deploy env=<environment> [version=<tag>]`** (core): runs the project's `DEPLOY_CMD` with
@@ -42,6 +56,7 @@ versioning: [SemVer](https://semver.org/).
 - **release: an Incident issue template and a blameless review template**, linked from the
   runbook and the rollback section of the strategy.
 
+## [0.8.0] — 2026-12-10
 
 ### Added
 - **`stack-node`, the first stack pack.** A Node starter with no dependencies: `make/stack.mk` sets
@@ -51,6 +66,7 @@ versioning: [SemVer](https://semver.org/).
 - **Without a stack pack, `make check`, `make test` and `make e2e` show an example** of setting
   the commands by hand next to the "not set" message.
 
+## [0.7.0] — 2026-12-10
 
 ### Added
 - **A contract for running the project locally.** core adds `make dev` (`DEV_CMD`),
@@ -65,6 +81,7 @@ versioning: [SemVer](https://semver.org/).
 - A project installed earlier keeps its own `Makefile`: add `DEV_CMD ?=`, `SERVICES_UP_CMD ?=`
   and `SERVICES_DOWN_CMD ?=` there to set them. The targets work without those lines.
 
+## [0.6.0] — 2026-12-10
 
 ### Added
 - **The kit is reachable from an installed project.** core installs `scripts/kit/kit`, a wrapper
@@ -75,6 +92,7 @@ versioning: [SemVer](https://semver.org/).
 - **cicd-actions: optional `kit doctor` step in CI**, switched on with the repository variable
   `RUN_KIT_DOCTOR=true`.
 
+## [0.5.0] — 2026-12-10
 
 ### Added
 - **The files the instructions refer to now exist after install.** core installs `.env.example`,
@@ -85,6 +103,7 @@ versioning: [SemVer](https://semver.org/).
 - **`kit init --owner @user|@org/team`** writes the default owner to `.github/CODEOWNERS`. Without
   it the file has no owner and `kit doctor` says so (advisory).
 
+## [0.4.2] — 2026-12-10
 
 ### Fixed
 - **db-safety: the Copilot fallback scan cannot lose a match.** Without Node, `guard-tool.sh`
@@ -92,7 +111,7 @@ versioning: [SemVer](https://semver.org/).
   failure and the destructive command is not denied. It now reads the payload without a pipe.
   Found by shellcheck 0.12 (SC2337).
 
-## [0.4.1] — unreleased
+## [0.4.1] — 2026-12-10
 
 ### Fixed
 - **A stock Mac gets a clear message instead of a syntax error.** The scripts a project receives
@@ -101,7 +120,7 @@ versioning: [SemVer](https://semver.org/).
   bash 3.2 is told to `brew install bash`.
 - **`kit doctor` checks the bash on `PATH`** and fails with the fix when it is older than 4.
 
-## [0.4.0] — unreleased
+## [0.4.0] — 2026-12-06
 
 ### Added
 - **`make repo-setup` (workflow pack): the server-side half of the gates.** It creates the GitHub
@@ -114,7 +133,7 @@ versioning: [SemVer](https://semver.org/).
   authenticated). It is advisory and does not change doctor's exit status.
 - `kit init` names `make repo-setup` as the next step when the workflow pack is installed.
 
-## [0.3.1] — unreleased
+## [0.3.1] — 2026-12-05
 
 ### Fixed
 - **A new project can publish its first commit.** The core pre-push hook refused every push of
@@ -126,7 +145,7 @@ versioning: [SemVer](https://semver.org/).
   branch cannot be deleted, and tags and deletions of merged work branches go through from any
   branch. Pack hooks in `.githooks/pre-push.d/` now receive the pushed refs on stdin.
 
-## [0.3.0] — unreleased
+## [0.3.0] — 2026-12-05
 
 ### Added
 - **One AI setup for Claude Code and Copilot.** Agents, skills and path-scoped rules are written
@@ -148,7 +167,7 @@ versioning: [SemVer](https://semver.org/).
 - **Claude Code plugin marketplace:** `/plugin marketplace add joresa/dev-kit`, then
   `devkit-guards` and `devkit-team`, generated from the packs by `tools/build-plugins.sh`.
 
-## [0.2.0] — unreleased
+## [0.2.0] — 2026-12-05
 
 ### Added
 - **Design stage** in the lifecycle, between Refinement and Arch Review, for issues labelled

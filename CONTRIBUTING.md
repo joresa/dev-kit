@@ -33,6 +33,9 @@ it, so install it if you touch a shell script. macOS ships bash 3.2:
   `VERSION` and add a `CHANGELOG.md` entry. A change to this repository only (its CI, its docs for
   contributors) needs neither.
 
+- **Changelog headings.** Add your version as a new heading above the last one, marked
+  `unreleased`. Never edit the heading below it: `tests/run.sh` fails when a version is missing.
+
 ## Before you open the pull request
 
 1. Run `bash tests/run.sh`. It must pass. CI runs it on Linux and macOS, and both must be green
@@ -55,3 +58,12 @@ it, so install it if you touch a shell script. macOS ships bash 3.2:
   maintainer reads the diff of every fork pull request for private terms before merging.
 - Pull requests are squash-merged, so the pull request title becomes the commit message: write it
   as `<type>: <what changed>`.
+
+## Making a release (maintainer)
+
+Projects that run `make kit-update` get the latest release, so a change reaches them only when it
+is released. Both steps work from a browser.
+
+1. Merge a pull request that replaces `unreleased` with the date in `CHANGELOG.md`.
+2. On GitHub, open **Releases → Draft a new release**, create the tag `v` + the content of
+   `VERSION` (for example `v0.12.0`) on `main`, paste that version's changelog notes and publish.
