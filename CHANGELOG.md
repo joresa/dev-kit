@@ -3,6 +3,19 @@
 All notable changes to dev-kit. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning: [SemVer](https://semver.org/).
 
+## [0.12.0] — unreleased
+
+### Added
+- **`stack-python`, a Python stack pack.** A starter with no dependencies: `make check`,
+  `make test`, `make e2e` and `make dev` work right after `kit init --packs …,stack-python`, with a
+  small HTTP app, `unittest` unit and end-to-end tests, `.python-version` and lockfiles.
+  `make stack-install` creates `.venv`, which the targets then use, and `make stack-lock` refreshes
+  the lockfiles from `pyproject.toml`.
+
+### Changed
+- **A new project's `.gitignore` covers Python** (`.venv/`, `__pycache__/`, `*.egg-info/`). A
+  project installed earlier keeps its own file: add those three lines when adding `stack-python`.
+
 ## [0.10.0] — unreleased
 
 ### Added

@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "{{PROJECT_SLUG}}"
+version = "0.1.0"
+requires-python = ">=3.11"
+# What the app needs to run. After a change: `make stack-lock`, then `make stack-install`.
+dependencies = []
+
+[project.optional-dependencies]
+# Tools for development and CI: linter, type checker, test runner.
+dev = []
