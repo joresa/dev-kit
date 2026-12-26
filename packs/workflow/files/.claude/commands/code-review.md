@@ -27,7 +27,8 @@ branch has moved on. Read changed files in full when a finding needs context.
 
 ### 3. Load the project's rules
 Read `CLAUDE.md` — especially the project section (architecture, business rules, "what not to do")
-and the rules of every installed pack. **A violation of an explicit project rule is at least HIGH**;
+and the rules of every installed pack — **and each file it names for the kind of change in the diff**
+(tests, workflow files, migrations, UI, a release): those rules count the same. **A violation of an explicit project rule is at least HIGH**;
 a violation of a rule marked as a hard constraint is CRITICAL. Also read the issue
 (`gh issue view <N> --repo {{GITHUB_REPO}} --comments`, number from the branch name) to check the
 diff against its acceptance criteria, the architect's required changes and — when the issue had a
@@ -51,7 +52,7 @@ Design stage (`needs-design`) — the **accepted mockup** (the `Decision:` line 
 - **C5 Hard-constraint project rules** from `CLAUDE.md`.
 
 ## HIGH — should fix before merge
-- **H1 Project rules:** any other explicit `CLAUDE.md` rule (layering, contracts, naming, required registrations).
+- **H1 Project rules:** any other explicit rule in `CLAUDE.md` or a file it names (layering, contracts, naming, required registrations).
 - **H2 Tests:** acceptance criteria or changed behaviour without a test; tests that cannot fail
   (no assertion, everything mocked, `skip`/`only` left in); a deleted or weakened test without reason.
 - **H3 Single responsibility:** a function/component doing fetching + logic + presentation, or more

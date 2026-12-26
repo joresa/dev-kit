@@ -14,7 +14,7 @@ Run a security review for {{PROJECT_NAME}} on: $ARGUMENTS (default: the current 
    ```
    If `$ARGUMENTS` names a file or feature, focus there (and read its callers).
 2. **Load the rules:** read `CLAUDE.md` — data-scoping, auth, secrets and "what not to do" rules of
-   the project are part of this review; a violation of one is at least HIGH.
+   the project, and the files it names for the kind of change in the diff, are part of this review; a violation of one is at least HIGH.
 3. **Run every check below** against the scope. Trace untrusted input from where it enters to where
    it is used.
 4. **Report** with the format below. Do not fix unless asked.

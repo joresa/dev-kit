@@ -77,9 +77,20 @@ between the last good release and the bad one; a non-empty list means forward-fi
 ## 5. Destructive commands
 
 Agents never run commands that drop, reset, flush or truncate a database, or override a tool's
-data-loss refusal — against any database, test ones included. The `db-safety` hook enforces this
-for Claude Code and Copilot (see the project instructions); a human runs such a command
-themselves when it is truly intended.
+data-loss refusal — against any database, test ones included. That means no `--accept-data-loss` /
+`--force-reset`, no `migrate reset` / `db:drop` / `db:reset` / `flush` / `downgrade base`, no
+`dropdb`, no SQL `DROP` / `TRUNCATE`, no `FLUSHALL`. A human runs such a command themselves when it
+is truly intended.
+
+Commands that can destroy data depending on the target (a dev-mode migrate, a schema push, a
+migration rollback, SQL `UPDATE`/`DELETE`/`INSERT`/`ALTER` through a database client, running a
+`.sql` file) need the human's confirmation every time, with the database they point at named first.
+
+**Enforced** for Claude Code by the PreToolUse hook `.claude/hooks/db-safety-guard.mjs` and for
+Copilot by `.github/hooks/db-safety/guard-tool.sh` (same rules). Project-specific commands go in
+`.claude/db-safety.json` (`{"deny": [regex…], "ask": [regex…]}`). Programs that issue SQL themselves
+(`node -e`, `python -c`, ORM scripts) are not seen by the hook; the rule still applies to them. Test
+the gate with `make db-safety-test`.
 
 ---
 

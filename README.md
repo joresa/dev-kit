@@ -103,8 +103,9 @@ against the code, and reference pages, all in one place, reviewed in PRs like co
 - **The lane is earned.** Full lifecycle is the default. Lighter lanes need objective reasons.
 - **Gates, not good intentions.** Hooks, guard tests and CI enforce the rules, and a refusal is
   the gate working. Nothing is skipped or disabled to get a green build.
-- **One source of truth for humans and agents.** Every rule lives in one instruction file that
-  every AI tool reads, and every slash command is also a plain procedure a person can follow.
+- **One source of truth for humans and agents.** Every AI tool reads the same short instruction
+  file. It holds the rules that always apply and names the file to read for each kind of work, and
+  every slash command is also a plain procedure a person can follow.
 - **Stack-neutral.** Packs call `make check`, `make test` and `make e2e`. Your project decides
   what those run.
 - **Report faithfully.** Evidence (the CI run on the PR head SHA, the tests run) goes in the PR

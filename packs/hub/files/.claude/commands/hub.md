@@ -15,7 +15,8 @@ standalone diagram file or a new artifact for this project — add a page to the
   and reviewed in its PR like code; `/hub publish` runs after the merge. Never commit to
   `{{DEFAULT_BRANCH}}`, and never edit a published copy directly.
 - **Where it is published:** `HUB_TARGET` in `.kit/kit.json` — this project: `{{HUB_TARGET}}`
-  (`pages` · `artifact` · `both` · `none`).
+  (`pages` = GitHub Pages via `.github/workflows/hub-pages.yml`; `artifact` = one private claude.ai
+  artifact; `both`; `none` = repo only).
 - Never put secrets, keys, real user data or customer content in the hub — clearly fictional
   sample data only. A published hub may be read by more people than the repository.
 
@@ -116,7 +117,8 @@ Only on the owner's explicit pick — never on their behalf, never from a guess.
 not clearly picked one option, stop and ask.
 1. Move the picked entry from **Proposed** to **Accepted** (pill `accepted`, same id, keep issue + date).
 2. **Delete** every other option for that question — markup and images removed, not hidden,
-   collapsed or kept "for reference". The log is the reference.
+   collapsed or kept "for reference". The log is the reference: a stale alternative left on the page
+   gets built by mistake.
 3. Add one line at the top of the **Decision log**: `<li><strong>YYYY-MM-DD</strong> · <question>
    · picked <a href="#e-…">…</a> · dropped: <names> — <reason> (#issue) · decided by the owner</li>`.
 4. Update counts; remove the `HUB:WAITING` line when nothing is left under Proposed.
@@ -198,5 +200,8 @@ Report what was published, where (URL or artifact link) and the commit it came f
 - Every change goes through a branch and a PR; publish only from `{{DEFAULT_BRANCH}}`.
 - Nothing loads from the network; relative links only (the hub opens from `file://`, a Pages
   sub-path and an artifact alike).
-- WCAG 2.1 AA for the hub itself and every mockup in it (see `designs/guide.html` §5).
+- WCAG 2.1 AA for the hub itself and every mockup in it (see `designs/guide.html` §5 and
+  `.claude/rules/accessibility.md`).
+- `make hub-check` (pre-commit hook) enforces the markers, stamps, index rows, diagram specs, links
+  and the no-network rule.
 - Never put secrets, keys, real user data or customer content in the hub.

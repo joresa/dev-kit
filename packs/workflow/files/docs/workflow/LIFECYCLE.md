@@ -1,6 +1,7 @@
 # Issue lifecycle — how work moves in {{PROJECT_NAME}}
 
-> Managed by dev-kit (workflow pack). The binding rules are in `CLAUDE.md`; this page explains them.
+> Managed by dev-kit (workflow pack). `CLAUDE.md` holds the rules that apply to every
+> change; the rules for each stage are here, and are just as binding.
 
 Every change starts as a GitHub issue and ends as a merged pull request that a human has verified.
 In between, the issue's card moves across the project board. Each column has one owner, so it is
@@ -52,17 +53,26 @@ flowchart LR
 Agents move cards up to **Manual QA** only, and out of **Design** only after the owner's pick. `make board-sync-apply` moves merged (closed-as-completed)
 issues there automatically, because `Closes #N` closes an issue but never moves its card.
 
+- Stages of one issue run **one at a time**: each reads the previous stage's comment.
+- Move a card with `make board-status issue=<N> status="<Status>"`. Statuses are resolved **by name**
+  at run time; never write a project, field or option ID into a file.
+
 ## Lanes
 
 Triage starts with an assessment — what is being asked, and for a bug the root cause or best
 hypothesis — written into the issue under `## Triage Assessment`. The lane follows from it:
 
+**Full lifecycle is the default**; a lighter lane must be justified against these criteria, never
+assumed.
+
 | Lane | Skips | Use when (all must hold) |
 |---|---|---|
 | **Full** (default) | nothing | any feature, data-model/migration change, security or breaking change, size L/XL, several modules, unclear scope |
-| **Fast-track** | Refinement, Arch Review | small bug fix or UI tweak, cause clear, one module, size S/M, no data-model or security surface |
-| **Fast-track, layout tweak** | Refinement, Arch Review — but starts at Design (one mockup) | as fast-track, and the change alters layout, structure or interaction |
-| **Express** | every agent stage and QA | nothing in the running app changes: docs, CI/tooling, agent commands |
+| **Fast-track** | Refinement, Arch Review | small bug fix or UI tweak, cause clear, one module, size S/M, no data-model, migration or security surface. A feature is never fast-tracked |
+| **Fast-track, layout tweak** | Refinement, Arch Review — but starts at Design (one mockup) | as fast-track, and the change alters layout, structure or interaction (not only copy, colour or a spacing token) |
+| **Express** | every agent stage and QA | nothing in the running app changes: docs, CI/tooling, agent commands. Refused for anything touching the data model, migrations, auth, an API contract or UI behaviour |
+
+QA stages are skipped only in the express lane (nothing to test).
 
 ## Design stage
 
@@ -90,7 +100,7 @@ implementation or writes code — changing a picture is cheaper than changing a 
   merge `/ship-issue` runs `/hub ship` (hub pack) so the design page shows what was built.
 
 **Escape valve:** if a fast-track or express issue turns out bigger than triaged, any agent posts a
-comment explaining why and moves it back to `Refinement`.
+comment in the format below explaining why and moves it back to `Refinement`.
 
 ## Gates
 
@@ -117,6 +127,62 @@ Every stage leaves one comment on the issue, so the issue is the complete record
 ---
 **Status:** Moving to → `QA Scenarios`
 ```
+
+## Working on an issue
+
+- `gh issue view <N> --repo {{GITHUB_REPO}} --comments` — read the body, the triage lane and every
+  stage comment; confirm the status is `Ready for Dev` (or the lane allows starting) first.
+- **One issue = one worktree:** `make worktree name=<N>-<slug> [type=fix]` creates
+  `../{{PROJECT_SLUG}}-<N>-<slug>` on `<type>/<N>-<slug>` from fresh `origin/{{DEFAULT_BRANCH}}`.
+  Sub-issues are commits on the parent's branch, never separate PRs.
+- **In the PR**, only `Closes #<N>` links the issue and closes it on merge; `References #N` does not.
+  Operator steps not written down at merge time get lost at release time.
+- `{{DEFAULT_BRANCH}}` is protected by a ruleset created by `make repo-setup` (dry run; `apply=1` to
+  make the changes). An agent runs the dry run freely and asks before `apply=1`.
+
+## After a merge — keep the board and the disk honest
+
+`Closes #N` closes the issue but does **not** move its card, and merged worktrees pile up. Run:
+
+- `make board-sync-apply` — closed-as-completed issues whose card is not `Manual QA`/`Done` move to
+  `Manual QA`; never `Done`; closed-as-not-planned issues are only reported (a human decides).
+- `make worktree-sync-apply` — removes sibling worktrees whose newest PR is **MERGED**, whose tree is
+  clean and whose HEAD equals the merged PR head. Merge state comes from `gh pr list --head <branch>
+  --state all`, never `git branch -d` / `--is-ancestor` (squash merges make those lie).
+- `make cleanup` / `make cleanup-apply` run every housekeeping step (dry run / apply).
+- **Parent/epic cards follow their children:** an open issue listing children (GitHub sub-issues or
+  `- [ ] #N` task-list lines) moves to `Manual QA` once every child is closed as completed or already
+  at `Manual QA`/`Done`; it waits otherwise ("waiting on #N"). A label or title never makes a parent.
+
+## GitHub API etiquette
+
+- `git` for repo operations, `gh` CLI / `gh api` (REST, or one targeted GraphQL query) for GitHub —
+  never GitHub MCP tools; use `--body-file` for every comment, review and PR body.
+- At most **4 agents in parallel** when any touch GitHub; lifecycle stages of one issue are sequential.
+- Bulk work: read all issues with one `gh issue list --json …` call, then process sequentially.
+- Prefer a per-issue GraphQL query over listing a whole board.
+
+## Commands and agents
+
+| Command (`.claude/commands/`) | Does |
+|---|---|
+| `/new-issue <title> — <type> — <description>` | Triage + create the issue, labels, board card at the lane's start status |
+| `/ship-issue <N> [--stop-before-ci] [--stop-before-merge]` | One issue end to end: lifecycle → worktree → PR → review → green CI → merge → cleanup |
+| `/code-review [--comment] [--fix] [low\|medium\|high\|max]` | Review the branch diff (CRITICAL/HIGH/MEDIUM/LOW); `--comment` posts one PR review |
+| `/security-review [scope]` | Security-focused review of the diff |
+| `/write-pr` | PR title + body from the diff, with `Closes #N` and `## Operator actions` |
+| `/dev-summary <N> — <what> — <PR>` | Post the dev summary on the issue, move the card |
+| `/sprint-plan <sprint\|next> — <capacity>` | Prioritised sprint plan from the roadmap and backlog |
+| `/new-command <name> — <purpose> — <behaviours>` | Add a project command in the same format |
+
+| Agent (`.claude/agents/`) | Does |
+|---|---|
+| **business-analyst** | Refinement: the spec |
+| **product-owner** | Refinement: stories, priority, `docs/planning/ROADMAP.md` |
+| **ui-designer** | Design: mockups for `needs-design` issues; never picks |
+| **solutions-architect** | Arch Review; ADRs in `docs/architecture/ADR-NNN-<slug>.md` |
+| **developer** | Implementation and tests; stack packs may add specialised developers |
+| **orchestrator** | Batch mode of `/ship-issue`: at most 2 front halves at once, one merge at a time, sync once per wave; stops for the owner |
 
 ## Worked example
 

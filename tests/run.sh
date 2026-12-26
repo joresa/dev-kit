@@ -6,6 +6,8 @@
 #  3. install matrix: each pack alone + everything together, then:
 #       no unrendered {{PLACEHOLDERS}}, the three instruction files identical,
 #       .claude/settings.json valid, `make help` works, .kit/kit.json lists the packs
+#     every file the instruction file names is installed, and with every pack installed the
+#     instruction file stays within its line budget
 #  4. update semantics: a no-op update changes nothing; a locally edited kit file is kept
 #     and the new version is written as <file>.kit-new; project text in CLAUDE.md survives
 #  5. `kit add` pulls in dependencies
@@ -81,11 +83,17 @@ assert_project() { # assert_project <dir> <label>
   check "$label: make help" make -C "$d" help
   check "$label: git hooks active" test "$(git -C "$d" config core.hooksPath)" = .githooks
   check "$label: Copilot mirrors in sync (ai-sync --check)" node "$d/scripts/kit/core-ai-sync.mjs" --root "$d" --check
+  # The instruction file sends the reader to files for one kind of work, so each must be there with
+  # only this pack and what it requires. `<name>` and `*` paths are patterns, not files.
+  local f missing=""
+  # shellcheck disable=SC2016 # backticks are Markdown in the file being read
+  while IFS= read -r f; do [[ -e "$d/$f" ]] || missing="$missing $f"; done \
+    < <(grep -oE '`(\.claude|docs)/[A-Za-z0-9_./-]+`' "$d/CLAUDE.md" | tr -d '`' | sort -u)
+  if [[ -z "$missing" ]]; then ok "$label: every file CLAUDE.md names is installed"; else bad "$label: CLAUDE.md names missing files:$missing"; fi
   local n_src n_out
   n_src="$( { find "$d/.claude/agents" -name '*.md' 2>/dev/null || true; } | wc -l | tr -d ' ')"
   n_out="$( { find "$d/.github/agents" -name '*.agent.md' 2>/dev/null || true; } | wc -l | tr -d ' ')"
   check "$label: every agent has a Copilot copy ($n_src)" test "$n_src" = "$n_out"
-  local f
   while IFS= read -r f; do check "$label: $f is valid JSON" jq -e . "$d/$f"; done \
     < <(cd "$d" && find . -name '*.json' -not -path './.git/*' | sed 's|^\./||')
 }
@@ -103,6 +111,12 @@ d="$WORK/all"
 if "$KIT" init "$d" --name "Test App" --repo test-owner/test-app --packs "$all" > "$WORK/init-all.log" 2>&1; then
   ok "init --packs $all"; assert_project "$d" "all"
 else bad "init all packs"; cat "$WORK/init-all.log"; fi
+# An AI agent reads this file at the start of every session, so growth is a decision: move the text
+# to a file loaded on demand (docs/PACK_AUTHORING.md), or raise the budget in the PR and say why.
+INSTRUCTIONS_BUDGET=260
+lines="$(wc -l < "$d/CLAUDE.md" | tr -d ' ')"
+if ((lines <= INSTRUCTIONS_BUDGET)); then ok "all: CLAUDE.md is $lines lines (budget $INSTRUCTIONS_BUDGET)"
+else bad "all: CLAUDE.md is $lines lines, over the budget of $INSTRUCTIONS_BUDGET (see docs/PACK_AUTHORING.md)"; fi
 
 echo "▶ update semantics"
 (
