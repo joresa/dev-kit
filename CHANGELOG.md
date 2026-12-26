@@ -16,6 +16,7 @@ versioning: [SemVer](https://semver.org/).
 - The instructions list the full set of commit types (they named six before). A project that
   updates gets the hook: from then on a commit with any other subject is refused.
 
+## [0.10.0] — unreleased
 
 ### Added
 - **Day-one checklist.** `kit init` ends by printing an ordered list of first steps (set the make
