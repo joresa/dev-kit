@@ -7,7 +7,7 @@ it, the date is the day the change was made.
 ## [0.13.0] — unreleased
 
 ### Changed
-- **The AI instruction file is less than half as long:** 238 lines with every pack installed, down from 528.
+- **The AI instruction file is less than half as long:** 239 lines with every pack installed, down from 528.
   It keeps the rules that apply all the time. The rules for one kind of work moved to a file it names
   and tells the agent to read first: `docs/workflow/LIFECYCLE.md`, `docs/release/RELEASE_STRATEGY.md`,
   `docs/development/MIGRATION_SAFETY.md`, `/hub` and the rules in `.claude/rules/`.

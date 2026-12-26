@@ -59,5 +59,5 @@ model: sonnet
 - `name` equals the file name. `description` is one line and says **when** to use the agent — it is
   what routing reads.
 - Frontmatter values on single lines; use only the template placeholders the kit's own files already use.
-- Every load-bearing rule the agent enforces is also stated as prose in `CLAUDE.md` — tools that
-  cannot load agents still read it.
+- A rule the agent enforces that applies whatever the task is also one line in `CLAUDE.md`; for the
+  rest, `CLAUDE.md` names the agent's file and when to read it — not every tool loads agents.
