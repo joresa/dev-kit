@@ -73,6 +73,7 @@ cached_kit() { # clone or refresh the cache, check out the right commit, print i
   if [ -n "$release" ]; then
     if older "${release#v}" "${want_version:-0}"; then
       [ "$1" != update ] || say "This project's $want_version is newer than the latest release ($release): using the newest commit"
+      release=""
     else
       target="$(git -C "$dir" rev-parse "refs/tags/$release^{commit}")"
     fi
