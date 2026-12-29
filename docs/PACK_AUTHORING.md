@@ -84,7 +84,8 @@ Packs never call stack-specific commands. They rely on:
   with `jq`; never hardcode a project ID.
 - **Board statuses are resolved by name at run time** (`scripts/kit/workflow-board.sh`, workflow pack).
   No project node IDs, field IDs or option IDs are ever written into a file.
-- **Git hooks** — add executable scripts to `.githooks/pre-commit.d/` or `.githooks/pre-push.d/`;
+- **Git hooks** — add executable scripts to `.githooks/pre-commit.d/`, `.githooks/commit-msg.d/`
+  (given the message file as `$1`) or `.githooks/pre-push.d/`;
   never replace the core hooks.
 - **Scripts** go in `scripts/kit/<pack>-*.sh` (bash, `set -euo pipefail`, shellcheck-clean, and
   the bash 4 guard from an existing script right after it: a stock Mac runs them with bash 3.2,
