@@ -105,8 +105,9 @@ against the code, and reference pages, all in one place, reviewed in PRs like co
 - **The lane is earned.** Full lifecycle is the default. Lighter lanes need objective reasons.
 - **Gates, not good intentions.** Hooks, guard tests and CI enforce the rules, and a refusal is
   the gate working. Nothing is skipped or disabled to get a green build.
-- **One source of truth for humans and agents.** Every rule lives in one instruction file that
-  every AI tool reads, and every slash command is also a plain procedure a person can follow.
+- **One source of truth for humans and agents.** Every AI tool reads the same short instruction
+  file. It holds the rules that always apply and names the file to read for each kind of work, and
+  every slash command is also a plain procedure a person can follow.
 - **Stack-neutral.** Packs call `make check`, `make test` and `make e2e`. Your project decides
   what those run.
 - **Report faithfully.** Evidence (the CI run on the PR head SHA, the tests run) goes in the PR
@@ -126,7 +127,8 @@ against the code, and reference pages, all in one place, reviewed in PRs like co
 
 Inside an installed project the kit is one `make` target away: `make kit-doctor`,
 `make kit-update` and `make kit-add pack=<name>` call `scripts/kit/kit`, which uses `KIT=<dir>`,
-then a `../dev-kit` checkout, then a clone it fetches and keeps in `~/.cache/dev-kit`. A teammate
+then a `../dev-kit` checkout, then a clone it fetches and keeps in `~/.cache/dev-kit`
+(`make kit-update` takes the latest release from it). A teammate
 who clones the project needs no kit checkout of their own.
 
 Requirements: bash 4+, git, jq. macOS ships bash 3.2: run `brew install bash` once (Homebrew puts

@@ -31,7 +31,8 @@ flowchart LR
 4. **Composes the AI instructions.** Each pack's `instructions.md` becomes a marked section of
    `CLAUDE.md`; the same text is written to `.github/copilot-instructions.md` and `AGENTS.md`, so
    Claude Code, GitHub Copilot and other agents all read the same rules. Text after the last
-   marker belongs to the project.
+   marker belongs to the project. The file holds only the rules that apply all the time, and names
+   the rule, command or doc to read for one kind of work.
 5. **Merges `.claude/settings.json`** — permission allow/deny lists and hooks from every pack,
    plus anything the project already had.
 6. **Activates git hooks** — `git config core.hooksPath .githooks`.
@@ -97,7 +98,8 @@ once and then belong to the project. One that already exists is never touched, a
 
 A project does not contain the kit, only what the kit wrote. `scripts/kit/kit` (core pack) finds
 it: `KIT=<dir>`, then `../dev-kit`, then a clone of the kit's repository kept in
-`~/.cache/dev-kit`. From the cache, `update` checks out the newest kit; every other command checks
+`~/.cache/dev-kit`. From the cache, `update` checks out the latest release (tag `vX.Y.Z`), or the
+newest commit when there is no release or the project is already newer; every other command checks
 out the commit recorded in `.kit/kit.json`, so the kit that checks a project is the kit that wrote
 it. `make kit-doctor`, `make kit-update` and `make kit-add pack=…` go through it. `KIT_REPO` names
 another repository to clone from (a fork), `KIT_CACHE` another place to keep it.

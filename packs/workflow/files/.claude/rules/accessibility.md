@@ -32,3 +32,4 @@ paths:
 - **Structure:** one `<h1>` per page, headings in order, landmarks (`<main>`, `<nav>`), `lang` set.
 - **ARIA last:** prefer native semantics; ARIA that contradicts the element is worse than none.
 - **Zoom/reflow:** usable at 200% zoom and 320 px width without horizontal scrolling.
+- **Evidence:** a frontend PR states how each of these was checked. The same floor applies to mockups.

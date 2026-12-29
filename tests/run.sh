@@ -6,6 +6,8 @@
 #  3. install matrix: each pack alone + everything together, then:
 #       no unrendered {{PLACEHOLDERS}}, the three instruction files identical,
 #       .claude/settings.json valid, `make help` works, .kit/kit.json lists the packs
+#     every file the instruction file names is installed, and with every pack installed the
+#     instruction file stays within its line budget
 #  4. update semantics: a no-op update changes nothing; a locally edited kit file is kept
 #     and the new version is written as <file>.kit-new; project text in CLAUDE.md survives
 #  5. `kit add` pulls in dependencies
@@ -18,7 +20,7 @@
 # 11. project files: .env.example, README, SECURITY.md, CODEOWNERS and the ADR folder are installed
 #     once, never over an existing file; `--owner` fills CODEOWNERS and `kit doctor` reports a missing one
 # 12. kit wrapper (scripts/kit/kit): KIT, then ../dev-kit, then a cached clone at the recorded
-#     commit (the newest for `update`); warns about a kit older than the project
+#     commit (for `update`, the latest release, or the newest commit); warns about a kit older than the project
 # 13. local environment: make dev / services-up / services-down run their commands; dev fails when
 #     unset, the services targets do nothing; the e2e CI job calls them
 # 14. stack-node: check, test and e2e pass right after install, npm ci accepts the lockfile, the
@@ -33,7 +35,8 @@
 # 18. README quick start: the pack list it shows installs, and check, test and e2e pass with it
 # 19. commit-msg hook: conventional subjects accepted, others refused, git's own commits exempt,
 #     pack hooks in commit-msg.d run, and the hook's types match the instruction files
-# 20. privacy scan: no email addresses, GitHub Project IDs or private terms in shipped content
+# 20. changelog: a heading for every version, VERSION on top
+# 21. privacy scan: no email addresses, GitHub Project IDs or private terms in shipped content
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -83,11 +86,17 @@ assert_project() { # assert_project <dir> <label>
   check "$label: make help" make -C "$d" help
   check "$label: git hooks active" test "$(git -C "$d" config core.hooksPath)" = .githooks
   check "$label: Copilot mirrors in sync (ai-sync --check)" node "$d/scripts/kit/core-ai-sync.mjs" --root "$d" --check
+  # The instruction file sends the reader to files for one kind of work, so each must be there with
+  # only this pack and what it requires. `<name>` and `*` paths are patterns, not files.
+  local f missing=""
+  # shellcheck disable=SC2016 # backticks are Markdown in the file being read
+  while IFS= read -r f; do [[ -e "$d/$f" ]] || missing="$missing $f"; done \
+    < <(grep -oE '`(\.claude|docs)/[A-Za-z0-9_./-]+`' "$d/CLAUDE.md" | tr -d '`' | sort -u)
+  if [[ -z "$missing" ]]; then ok "$label: every file CLAUDE.md names is installed"; else bad "$label: CLAUDE.md names missing files:$missing"; fi
   local n_src n_out
   n_src="$( { find "$d/.claude/agents" -name '*.md' 2>/dev/null || true; } | wc -l | tr -d ' ')"
   n_out="$( { find "$d/.github/agents" -name '*.agent.md' 2>/dev/null || true; } | wc -l | tr -d ' ')"
   check "$label: every agent has a Copilot copy ($n_src)" test "$n_src" = "$n_out"
-  local f
   while IFS= read -r f; do check "$label: $f is valid JSON" jq -e . "$d/$f"; done \
     < <(cd "$d" && find . -name '*.json' -not -path './.git/*' | sed 's|^\./||')
 }
@@ -105,6 +114,12 @@ d="$WORK/all"
 if "$KIT" init "$d" --name "Test App" --repo test-owner/test-app --packs "$all" > "$WORK/init-all.log" 2>&1; then
   ok "init --packs $all"; assert_project "$d" "all"
 else bad "init all packs"; cat "$WORK/init-all.log"; fi
+# An AI agent reads this file at the start of every session, so growth is a decision: move the text
+# to a file loaded on demand (docs/PACK_AUTHORING.md), or raise the budget in the PR and say why.
+INSTRUCTIONS_BUDGET=260
+lines="$(wc -l < "$d/CLAUDE.md" | tr -d ' ')"
+if ((lines <= INSTRUCTIONS_BUDGET)); then ok "all: CLAUDE.md is $lines lines (budget $INSTRUCTIONS_BUDGET)"
+else bad "all: CLAUDE.md is $lines lines, over the budget of $INSTRUCTIONS_BUDGET (see docs/PACK_AUTHORING.md)"; fi
 
 echo "▶ update semantics"
 (
@@ -455,6 +470,12 @@ no_pack() { ! (cd "$d" && make --no-print-directory kit-add > /dev/null 2>&1); }
 check "   make kit-add without pack= is refused" no_pack
 jq '.kitCommit = "0000000"' "$d/.kit/kit.json" > "$d/.kit/kit.json.tmp" && mv "$d/.kit/kit.json.tmp" "$d/.kit/kit.json"
 check "   an unknown recorded commit falls back to the newest, and says so" bash -c "$(declare -f wrap); d='$d' origin='$origin' wk='$wk'; out=\"\$(wrap scripts/kit/kit doctor)\"; grep -q 'ran=newest' <<<\"\$out\" && grep -q 'is not in' <<<\"\$out\""
+git -C "$origin" tag v0.0.9
+check "   a release older than the project is not used by update" bash -c "$(declare -f wrap); d='$d' origin='$origin' wk='$wk'; out=\"\$(wrap scripts/kit/kit update)\"; grep -q 'ran=newest' <<<\"\$out\" && grep -q 'newer than the latest release (v0.0.9)' <<<\"\$out\""
+fake_kit "$origin" released 99.10.0; git -C "$origin" commit -qam "released"; git -C "$origin" tag -a -m release v99.10.0
+git -C "$origin" tag v99.9.0 "$pinned"; git -C "$origin" tag v100.0.0-rc.1 "$pinned"; git -C "$origin" tag vnext "$pinned"
+fake_kit "$origin" unreleased 99.11.0; git -C "$origin" commit -qam "unreleased"
+check "   update runs the latest release, not a newer commit, a lower tag or a pre-release" bash -c "$(declare -f wrap); d='$d' origin='$origin' wk='$wk'; wrap scripts/kit/kit update | grep -q 'ran=released args=update --project'"
 fake_kit "$wk/dev-kit" sibling "$proj_version"
 check "2. ../dev-kit wins over the cache" bash -c "$(declare -f wrap); d='$d' origin='$origin' wk='$wk'; wrap scripts/kit/kit doctor | grep -q 'ran=sibling'"
 check "1. KIT wins over ../dev-kit" bash -c "$(declare -f wrap); d='$d' origin='$origin' wk='$wk'; wrap env KIT='$wk/named' make --no-print-directory kit-doctor | grep -q 'ran=named args=doctor'"
@@ -648,6 +669,30 @@ doc_types="$(grep -A3 '^- \*\*Conventional commits:\*\*' "$ROOT/packs/core/instr
 check "the hook's types are the ones the instructions list" test "$hook_types" = "$doc_types"
 changelog_types="$(grep -oE 'for t in [a-z ]+;' "$ROOT/packs/release/files/make/release.mk" | sed 's/^for t in //; s/;$//')"
 check "and the ones the release changelog groups by" test "$hook_types" = "$changelog_types"
+
+echo "▶ changelog"
+# Each version is one step from the one below it. An entry that overwrites the previous heading
+# leaves a gap, and so fails here.
+changelog_problems() { # changelog_problems <file> <version> — prints what is wrong, nothing when fine
+  awk -v want="$2" '
+    /^## \[/ {
+      v = $2; gsub(/[][]/, "", v); split(v, a, "."); n++
+      if (n == 1 && v != want) print "the top heading is " v ", VERSION is " want
+      if ($4 !~ /^(unreleased|[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9])$/) print v " has no date and is not marked unreleased"
+      if ($4 == "unreleased" && dated) print v " is unreleased below a dated version"
+      if ($4 != "unreleased") dated = 1
+      if (n > 1 && !((p[1] == a[1] && p[2] == a[2] && p[3] == a[3] + 1) ||
+                     (p[1] == a[1] && p[2] == a[2] + 1 && p[3] == 0) ||
+                     (p[1] == a[1] + 1 && p[2] == 0 && p[3] == 0))) print "a heading is missing between " last " and " v
+      last = v; split(v, p, ".")
+    }
+    END { if (!n) print "no version headings" }' "$1"
+}
+problems="$(changelog_problems "$ROOT/CHANGELOG.md" "$(cat "$ROOT/VERSION")")"
+if [[ -z "$problems" ]]; then ok "a heading for every version, VERSION on top"; else bad "CHANGELOG.md:"; echo "$problems"; fi
+printf '## [0.3.0] — unreleased\n## [0.1.0] — 2026-01-01\n' > "$WORK/changelog.md"
+check "a missing heading is reported" test "$(changelog_problems "$WORK/changelog.md" 0.3.0)" = "a heading is missing between 0.3.0 and 0.1.0"
+check "a top heading that is not VERSION is reported" test -n "$(changelog_problems "$WORK/changelog.md" 0.4.0)"
 
 echo "▶ privacy scan"
 scan_paths=("$ROOT/packs" "$ROOT/docs" "$ROOT/README.md" "$ROOT/bin" "$ROOT/catalog" "$ROOT/plugins" "$ROOT/tools" "$ROOT/.claude-plugin" "$ROOT/.github" "$ROOT/CONTRIBUTING.md" "$ROOT/CLAUDE.md")

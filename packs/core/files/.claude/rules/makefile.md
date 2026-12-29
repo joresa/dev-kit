@@ -14,8 +14,11 @@ paths:
 - `make check`, `make test` and `make e2e` run `CHECK_CMD`, `TEST_CMD` and `E2E_CMD`. Change
   those variables; never put stack commands in the targets themselves, so every procedure stays
   the same in every stack.
-- `make dev`, `make services-up` and `make services-down` run `DEV_CMD`, `SERVICES_UP_CMD` and
-  `SERVICES_DOWN_CMD` the same way. An unset services command is a no-op, because CI calls those
+- Each command is set once, in `Makefile` or by a stack pack.
+- `make services-up` starts what the project depends on (database, queue, …), `make dev` runs the
+  app and `make services-down` stops the services. They run `SERVICES_UP_CMD`, `DEV_CMD` and
+  `SERVICES_DOWN_CMD` the same way. Agents use these targets too, never a hand-typed start command,
+  so a local run and CI start the same things. An unset services command is a no-op, because CI calls those
   targets around `make e2e` in every project.
 - `make deploy env=<environment> [version=<tag>]` runs `DEPLOY_CMD` with `DEPLOY_ENV` and
   `DEPLOY_VERSION` set. It refuses to run without `env=`: a deploy never guesses its target.

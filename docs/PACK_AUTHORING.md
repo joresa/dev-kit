@@ -28,6 +28,27 @@ packs/<name>/
   Makefile). `kit update` never touches them. Every other file is kit-owned: `kit update`
   replaces it if the project has not changed it, and writes `<file>.kit-new` if it has.
 
+## instructions.md
+
+Every line is read by an AI agent at the start of every session of every project, whatever the task,
+and a long file makes each rule less likely to be followed. So it holds only what applies all the time.
+
+| Text | Goes in |
+|---|---|
+| A rule that applies whatever the task, or whose breach cannot be undone (data loss, a pushed secret, a human-only step) | `instructions.md`, in one or two lines |
+| Rules for one kind of file | `.claude/rules/<name>.md`, loaded when a matching file is opened |
+| The steps of one procedure | its command file, or a skill |
+| Explanation, tables, options, what a check enforces | a doc under `docs/`, a rule or a command file |
+
+- **Say where the rest is.** One line names the file and when to read it ("Before any schema change,
+  read `docs/development/MIGRATION_SAFETY.md`"). A tool that does not load rules or skills finds them
+  only this way. The tests fail when a named file is not installed with the pack.
+- **Move, never drop.** Text taken out of `instructions.md` is stated in full in the file it moves to.
+  Move it to a kit-owned file: a `seedOnly` file never reaches a project that already has it.
+- **The budget is 260 lines** for `CLAUDE.md` with every pack installed (`INSTRUCTIONS_BUDGET` in
+  `tests/run.sh`). Aim for 15 lines or fewer per pack, and 10 for a stack pack. Raising the budget is
+  a decision: do it in the pull request that needs it, and say why.
+
 ## first-steps.json
 
 An ordered list of the steps a new project does once this pack is installed. `kit init` prints
@@ -96,8 +117,8 @@ Packs never call stack-specific commands. They rely on:
   agents in `.claude/agents/`, skills in `.claude/skills/<name>/SKILL.md`, path-scoped rules in
   `.claude/rules/<name>.md`, hooks in `.claude/hooks/`. Never ship `.github/agents`,
   `.github/skills` or `.github/instructions` files: `make ai-sync` generates them in the project.
-  Anything load-bearing must also be stated in the pack's `instructions.md` as prose, because not
-  every tool loads a skill, a rule or a hook.
+  Not every tool loads a skill, a rule or a hook by itself, so `instructions.md` names the file to
+  read and when (below).
 
 ## Agents, skills and rules
 
@@ -124,7 +145,8 @@ a crash must allow, not brick the agent. Every hook has a `node:test` suite. The
 
 A `stack-*` pack is the only place a toolchain may be named. It ships `make/stack.mk`, which sets
 the six commands only when the project has not (`ifeq ($(strip $(CHECK_CMD)),)`), the toolchain
-pin the CI setup action reads, a lockfile, and starter code whose check, test and e2e pass on a
+pin the CI setup action reads, a lockfile, a path-scoped rule `.claude/rules/stack-<name>.md` with the
+details `instructions.md` points to, and starter code whose check, test and e2e pass on a
 fresh clone: the kit's tests run them. Starter files are `seedOnly`; `make/stack.mk` is kit-owned.
 `stack-node` and `stack-python` are the models. A project installs one stack pack: they all ship
 `make/stack.mk`, so `kit` warns when a second one is added.
@@ -146,4 +168,4 @@ fresh clone: the kit's tests run them. Starter files are `seedOnly`; `make/stack
 - **Stack-neutral** outside `stack-*` packs: say "the backend developer agent", "`make test`",
   "the migration tool" — not Jest, Prisma or Express.
 - **Tool-neutral where it costs nothing:** a command file is a procedure any agent can follow.
-- Keep `instructions.md` short — every line is read on every session of every project.
+- Keep `instructions.md` short, within the budget [above](#instructionsmd).
