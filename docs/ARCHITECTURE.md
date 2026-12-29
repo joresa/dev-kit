@@ -31,7 +31,8 @@ flowchart LR
 4. **Composes the AI instructions.** Each pack's `instructions.md` becomes a marked section of
    `CLAUDE.md`; the same text is written to `.github/copilot-instructions.md` and `AGENTS.md`, so
    Claude Code, GitHub Copilot and other agents all read the same rules. Text after the last
-   marker belongs to the project.
+   marker belongs to the project. The file holds only the rules that apply all the time, and names
+   the rule, command or doc to read for one kind of work.
 5. **Merges `.claude/settings.json`** — permission allow/deny lists and hooks from every pack,
    plus anything the project already had.
 6. **Activates git hooks** — `git config core.hooksPath .githooks`.

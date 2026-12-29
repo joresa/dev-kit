@@ -30,3 +30,18 @@ paths:
 - **E2E asserts against the outcome,** not only that a dialog closed: check the saved data or the
   API response.
 - Tests run through `make test` / `make e2e` — the same entry points CI uses.
+
+## Who writes which test
+
+| Layer | Run with | Written by | When |
+|---|---|---|---|
+| Unit (logic, validation) | `make test` | Developer | In Progress |
+| Integration (API: auth, validation, ownership, contract) | `make test` | Developer | In Progress |
+| End-to-end (real user workflow) | `make e2e` | QA engineer | QA in Progress |
+| Gherkin scenarios (`.feature` + module doc §5) | `make qa-docs-check` | BA/QA at QA Scenarios; whoever changes behaviour later | Same PR as the change |
+| QA module doc (`docs/testing/modules/<module>.md`) | `make qa-docs-check` | Whoever changes the scenario | Same PR as the change |
+
+The developer writes unit + integration tests covering QA's acceptance scenarios **before** the PR
+opens. QA writes the E2E specs from the same scenarios independently — different layers, not
+duplicates. Most tests belong low in the pyramid; E2E covers the main journeys, not every branch.
+Scenarios, IDs and module docs: `.claude/rules/qa-docs.md`.

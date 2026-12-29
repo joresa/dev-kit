@@ -33,7 +33,8 @@ for GitHub. Never use GitHub MCP tools (shared GraphQL budget, rate limits).
 2. Work only in the issue's worktree (`make worktree name=<N>-<slug> [type=fix]` creates it; if one
    exists, reuse it — never create a second).
 3. `make board-status issue=<N> status="In Progress"`.
-4. Read the project's `CLAUDE.md` rules and the code you will touch. Reuse existing helpers and
+4. Read the project's `CLAUDE.md` rules, each file it names for the kind of change you are making,
+   and the code you will touch. Reuse existing helpers and
    components before writing new ones.
 5. If the issue had a Design stage, open the **accepted mockup** (the UI designer's comment and its
    `Decision:` line, or the hub area page's Accepted entry). Build every state and breakpoint it

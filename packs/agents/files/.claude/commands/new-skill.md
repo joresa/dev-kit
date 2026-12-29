@@ -21,8 +21,8 @@ Add a new skill for {{PROJECT_NAME}} based on: $ARGUMENTS
    1024 characters. It is the only part read before the skill loads — a vague description means the
    skill never loads.
 6. **Wire it:** name the skill in the agent(s) that should load it ("Load the `<name>` skill before
-   you act"), and state any load-bearing rule from it as prose in the project section of `CLAUDE.md`
-   — tools that cannot load skills still read that.
+   you act"), and add one line to the project section of `CLAUDE.md` that names the file and when to
+   read it — tools that cannot load skills find it only there.
 7. **Mirror and check:** `make ai-sync` (writes the Copilot copy under `.github/skills/` — never edit
    that copy), then `make check`.
 8. Show the user the tree and one task that should trigger the skill.
@@ -52,5 +52,5 @@ description: "<What it covers>. Use when <situations>."
 
 ## Rules
 - Frontmatter values on single lines; quote the description if it contains a colon.
-- Stack-specific facts belong in the skill; the generic rule it enforces belongs in `CLAUDE.md`.
+- Stack-specific facts belong in the skill; only a rule that applies whatever the task belongs in `CLAUDE.md`.
 - No secrets, hostnames or account IDs in a skill — it is copied into every tool's config.

@@ -1,7 +1,7 @@
 # {{PROJECT_NAME}} — Release Strategy
 
-> Managed by dev-kit (`release` pack). The short version lives in `CLAUDE.md`; the step-by-step
-> execution lives in [`RELEASE_RUNBOOK.md`](RELEASE_RUNBOOK.md). Project-specific facts (where
+> Managed by dev-kit (`release` pack). `CLAUDE.md` holds only the rules that apply outside a
+> release; the binding rules for releasing are here, and the step-by-step execution lives in [`RELEASE_RUNBOOK.md`](RELEASE_RUNBOOK.md). Project-specific facts (where
 > each environment deploys from, how to health-check it) go in the **Environments** table below —
 > fill it in once.
 
@@ -46,7 +46,7 @@
 tagging. `make release-bump version=X.Y.Z` updates them; `scripts/kit/release-bump.sh --check X.Y.Z`
 verifies them and is run by `make release-tag`.
 
-**Tags** are annotated (`git tag -a vX.Y.Z -m "Release vX.Y.Z"`), created on the release branch
+**Tags** are annotated (`git tag -a vX.Y.Z -m "Release vX.Y.Z"`; they carry author, date and message), created on the release branch
 HEAD, never moved or re-used. A bad tag is superseded by the next PATCH, not rewritten.
 
 ## 4. Release notes — two audiences
@@ -86,7 +86,11 @@ production is healthy) and summarise them in `CHANGELOG.md`.
 ```
 
 The **Operator steps** table is copied from the Pending rows of
-[`RELEASE_OPS_LEDGER.md`](RELEASE_OPS_LEDGER.md) — never reconstructed from memory.
+[`RELEASE_OPS_LEDGER.md`](RELEASE_OPS_LEDGER.md) — never reconstructed from memory. A step is
+recorded there **when its PR merges**: any PR whose `## Operator actions` section (from `/write-pr`)
+is not "None" adds a row to the Pending table in the same PR. At release every Pending row is copied
+into the internal notes, then moved under `## Archive — vX.Y.Z`. A release is not notes-complete
+until both sections exist.
 
 ## 5. Environments
 
@@ -106,7 +110,7 @@ table says so.
 |---|---|---|
 | PR checks (`make check`, `make test`, CI workflows) | every PR | merge |
 | CI green on the release-branch head | before the audit | tagging |
-| `/pre-release-audit vX.Y.Z` → GO | before tagging | tagging |
+| `/pre-release-audit vX.Y.Z` → GO (11 dimensions, each PASS / WARN / FAIL; any FAIL is NO-GO, every WARN is explicitly accepted by the release owner) | before tagging | tagging |
 | Staging health check + human smoke test | after staging deploy | tagging / production |
 | Production health check | after production deploy | publishing the GitHub Release |
 
@@ -147,3 +151,16 @@ review — but the paper trail (issue + notes) is written the same day.
 | Product owner | Approves scope and the external notes |
 | Reviewers | Review the back-merge and any hotfix PR |
 | Agents | Prepare branches, bumps, audits and notes; never push tags or publish releases |
+
+## 10. What not to do
+
+- ❌ Tag without a GO from `/pre-release-audit`, or on a red/untriaged CI run of the release head.
+- ❌ Tag from a feature branch or `{{DEFAULT_BRANCH}}` — tags come from `release/vX.Y.Z` only.
+- ❌ Lightweight tags — always `git tag -a` (`make release-tag`).
+- ❌ Tag with mismatched manifest versions, or forget to merge the release branch back.
+- ❌ Publish the GitHub Release before the production health check is green.
+- ❌ Delete a release branch a deploy target still pins; recreate it from the tag if it happened.
+- ❌ Merge a PR that needs an operator step without its Release Ops Ledger row.
+- ❌ Cut a hotfix from `{{DEFAULT_BRANCH}}` when it holds unreleased work.
+- ❌ Roll back by redeploying an older build when the bad release included a migration.
+- ❌ Push tags or release branches on the user's behalf — agents print the command; a human runs it.

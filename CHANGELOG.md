@@ -4,6 +4,26 @@ All notable changes to dev-kit. Format: [Keep a Changelog](https://keepachangelo
 versioning: [SemVer](https://semver.org/). 0.12.0 is the first tagged release; for the versions before
 it, the date is the day the change was made.
 
+## [0.13.0] — unreleased
+
+### Changed
+- **The AI instruction file is less than half as long:** 239 lines with every pack installed, down from 528.
+  It keeps the rules that apply all the time. The rules for one kind of work moved to a file it names
+  and tells the agent to read first: `docs/workflow/LIFECYCLE.md`, `docs/release/RELEASE_STRATEGY.md`,
+  `docs/development/MIGRATION_SAFETY.md`, `/hub` and the rules in `.claude/rules/`.
+  **When you update:** if you edited one of those files, `kit update` keeps yours and writes the new
+  one as `<file>.kit-new`. Merge it, because the moved rules are in it.
+
+### Added
+- Files the moved text lives in: `.claude/rules/ai-setup.md` (core), `.claude/rules/qa-docs.md`
+  (testing), `.claude/rules/stack-node.md` (stack-node) and `docs/development/AGENT_GUARDS.md` (guards).
+- For pack authors: a budget of 260 lines for the composed file, enforced by the tests, and a section
+  in `docs/PACK_AUTHORING.md` on what belongs in `instructions.md`.
+
+### Fixed
+- cicd-actions: the instructions and the workflow-file rule disagreed on pinning actions. Third-party
+  actions are pinned to a commit SHA; GitHub's own to a major version, as the shipped workflows do.
+
 ## [0.12.0] — 2026-12-29
 
 The first tagged release.
