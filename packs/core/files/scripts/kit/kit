@@ -11,9 +11,10 @@
 #   1. KIT=<dir>        a kit checkout you name;
 #   2. ../dev-kit       a checkout beside this project;
 #   3. a cached clone   of KIT_REPO in KIT_CACHE (default ~/.cache/dev-kit), fetched on demand.
-#                       `update` uses the newest kit; every other command uses the commit this
-#                       project was installed from, recorded in .kit/kit.json, so the kit that
-#                       checks the project is the kit that wrote it.
+#                       `update` uses the latest release (tag vX.Y.Z), or the newest commit when
+#                       there is no release or the project is already newer than it; every other
+#                       command uses the commit this project was installed from, recorded in
+#                       .kit/kit.json, so the kit that checks the project is the kit that wrote it.
 # A checkout from 1 or 2 is used as it is; when its VERSION is older than the project's, the
 # wrapper says so, because an older kit would write older files over newer ones.
 #
@@ -46,22 +47,42 @@ older() { # older <a> <b> — true when version a is lower than version b (numer
   return 1
 }
 
+latest_release() { # latest_release <dir> — the highest vX.Y.Z tag; empty when there is none
+  local tag best=""
+  while IFS= read -r tag; do
+    case "${tag#v}" in *[!0-9.]*|*.*.*.*) continue ;; [0-9]*.[0-9]*.[0-9]*) ;; *) continue ;; esac
+    if [ -z "$best" ] || older "${best#v}" "${tag#v}"; then best="$tag"; fi
+  done <<EOF
+$(git -C "$1" tag -l 'v*')
+EOF
+  printf '%s' "$best"
+}
+
 cached_kit() { # clone or refresh the cache, check out the right commit, print its path
-  local dir="$KIT_CACHE/checkout" target
+  local dir="$KIT_CACHE/checkout" target release
   command -v git >/dev/null 2>&1 || die "git is needed to fetch dev-kit"
   if [ ! -d "$dir/.git" ]; then
     say "Fetching dev-kit from $KIT_REPO into $dir"
     mkdir -p "$KIT_CACHE"
     git clone -q "$KIT_REPO" "$dir" || die "could not clone $KIT_REPO (set KIT=<dir> to use a checkout you already have)"
   else
-    git -C "$dir" fetch -q origin || say "⚠️  could not refresh $dir from $KIT_REPO: using what is cached"
+    git -C "$dir" fetch -q --tags origin || say "⚠️  could not refresh $dir from $KIT_REPO: using what is cached"
   fi
   target="$(git -C "$dir" rev-parse -q --verify 'origin/HEAD^{commit}' 2>/dev/null || git -C "$dir" rev-parse HEAD)"
+  release="$(latest_release "$dir")"
+  if [ -n "$release" ]; then
+    if older "${release#v}" "${want_version:-0}"; then
+      [ "$1" != update ] || say "This project's $want_version is newer than the latest release ($release): using the newest commit"
+      release=""
+    else
+      target="$(git -C "$dir" rev-parse "refs/tags/$release^{commit}")"
+    fi
+  fi
   if [ "$1" != update ]; then
     if [ -n "$want_commit" ] && git -C "$dir" rev-parse -q --verify "$want_commit^{commit}" >/dev/null 2>&1; then
       target="$want_commit"
     else
-      say "⚠️  commit '${want_commit:-none}' recorded in .kit/kit.json is not in $KIT_REPO: using the newest kit"
+      say "⚠️  commit '${want_commit:-none}' recorded in .kit/kit.json is not in $KIT_REPO: using ${release:-the newest commit}"
     fi
   fi
   git -C "$dir" checkout -q --detach "$target" || die "could not check out $target in $dir"

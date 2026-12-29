@@ -124,7 +124,8 @@ against the code, and reference pages, all in one place, reviewed in PRs like co
 
 Inside an installed project the kit is one `make` target away: `make kit-doctor`,
 `make kit-update` and `make kit-add pack=<name>` call `scripts/kit/kit`, which uses `KIT=<dir>`,
-then a `../dev-kit` checkout, then a clone it fetches and keeps in `~/.cache/dev-kit`. A teammate
+then a `../dev-kit` checkout, then a clone it fetches and keeps in `~/.cache/dev-kit`
+(`make kit-update` takes the latest release from it). A teammate
 who clones the project needs no kit checkout of their own.
 
 Requirements: bash 4+, git, jq. macOS ships bash 3.2: run `brew install bash` once (Homebrew puts
