@@ -4,7 +4,7 @@ All notable changes to dev-kit. Format: [Keep a Changelog](https://keepachangelo
 versioning: [SemVer](https://semver.org/). 0.12.0 is the first tagged release; for the versions before
 it, the date is the day the change was made.
 
-## [0.12.0] — 2026-12-26
+## [0.12.0] — 2026-12-29
 
 The first tagged release.
 
