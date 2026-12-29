@@ -44,7 +44,10 @@ Claude Code, Copilot CLI and VS Code); secrets in it are `${VAR}` references, ne
 - **Report faithfully.** Say what was run, what passed, what was skipped and why.
 - **Secrets never enter the repo or a chat.** `.env` is ignored; `.env.example` lists every
   variable with a safe placeholder and is updated in the same PR that adds a variable.
-- **Conventional commits:** `feat: …`, `fix: …`, `docs: …`, `chore: …`, `refactor: …`, `test: …`.
+- **Conventional commits:** `<type>[(scope)][!]: <what changed>`, with a type from `feat`, `fix`,
+  `perf`, `refactor`, `docs`, `test`, `chore`, `ci`, `build`. The `commit-msg` hook refuses anything
+  else (merges, reverts and `fixup!` commits pass), because the release changelog groups commits
+  by this prefix and a commit without it is lost there.
 
 ## Hard rules for agents
 

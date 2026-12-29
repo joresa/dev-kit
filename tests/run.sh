@@ -28,7 +28,9 @@
 # 16. day-one steps: printed by init, written to docs/FIRST_STEPS.md, pack-scoped (a later pack
 #     may replace a step by id), tracked by doctor; `make help` groups targets by pack
 # 17. README quick start: the pack list it shows installs, and check, test and e2e pass with it
-# 18. privacy scan: no email addresses, GitHub Project IDs or private terms in shipped content
+# 18. commit-msg hook: conventional subjects accepted, others refused, git's own commits exempt,
+#     pack hooks in commit-msg.d run, and the hook's types match the instruction files
+# 19. privacy scan: no email addresses, GitHub Project IDs or private terms in shipped content
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -104,7 +106,7 @@ else bad "init all packs"; cat "$WORK/init-all.log"; fi
 echo "▶ update semantics"
 (
   cd "$d"
-  git add -A && git commit -qm "initial"
+  git add -A && git commit -qm "chore: initial"
   "$KIT" update > "$WORK/update1.log" 2>&1
 )
 check "no-op update leaves the tree clean" test -z "$(git -C "$d" status --porcelain)"
@@ -156,7 +158,7 @@ check "the replaced step keeps its place, before the board step" bash -c "[ \"\$
 check "no step is listed twice" bash -c "[ \"\$(grep -c '^[0-9]*\. ' '$d/docs/FIRST_STEPS.md')\" = 6 ]"
 doctor_out() { "$KIT" doctor --project "$d" 2>&1 || true; }
 check "doctor: commit step open before the first commit" bash -c "$(declare -f doctor_out); d='$d'; KIT='$KIT'; doctor_out | grep -q '☐ Commit the installed files'"
-git -C "$d" add -A && git -C "$d" commit -qm "initial"
+git -C "$d" add -A && git -C "$d" commit -qm "chore: initial"
 check "doctor: commit step done after the first commit" bash -c "$(declare -f doctor_out); d='$d'; KIT='$KIT'; doctor_out | grep -q '✅ Commit the installed files'"
 git -C "$d" remote add origin https://example.invalid/test-owner/steps-test.git
 check "doctor: repository step done once origin exists" bash -c "$(declare -f doctor_out); d='$d'; KIT='$KIT'; doctor_out | grep -q '✅ Create the repository'"
@@ -558,6 +560,41 @@ for t in check test e2e; do
   check "make $t passes in that project" make --no-print-directory -C "$d" "$t"
 done
 check "its CODEOWNERS has the owner" grep -qx '\* @me' "$d/.github/CODEOWNERS"
+
+echo "▶ commit-msg hook"
+d="$WORK/commitmsg"
+"$KIT" init "$d" --name "Commit Msg" --repo test-owner/commit-msg --packs core > /dev/null 2>&1
+(cd "$d" && git add -A && git commit -qm "chore: install dev-kit" && git checkout -q -b feature/1-messages)
+commit_with() { (cd "$d" && git commit -q --allow-empty -m "$1") > /dev/null 2>&1; }
+for m in "feat: add the order form" "fix(api): refuse an empty order" "refactor!: drop the old client" \
+         "docs(readme): how to run it" "ci: cache the toolchain" "Merge branch 'main' into feature/1-messages" \
+         "Revert \"feat: add the order form\"" "fixup! feat: add the order form" "squash! fix(api): refuse an empty order"; do
+  check "accepted: $m" commit_with "$m"
+done
+for m in "stuff" "Added the order form" "feature: add the order form" "fix:no space after the colon" "fix: " "FIX: shouting"; do
+  refused() { ! commit_with "$m"; }
+  check "refused: '$m'" refused
+done
+check "the refusal shows the format and the types" bash -c "cd '$d' && git commit --allow-empty -m 'stuff' 2>&1 | grep -q 'Format:  <type>' "
+printf 'feat: from an editor\n\n# Please enter the commit message. Lines starting with # are ignored.\n' > "$WORK/msg-ok"
+printf '\n# a comment first\nstuff from an editor\n' > "$WORK/msg-bad"
+check "comment and blank lines before the subject are skipped" bash -c "cd '$d' && .githooks/commit-msg '$WORK/msg-ok'"
+editor_bad() { ! (cd "$d" && .githooks/commit-msg "$WORK/msg-bad") > /dev/null 2>&1; }
+check "and a bad subject after them is still refused" editor_bad
+mkdir -p "$d/.githooks/commit-msg.d"
+# shellcheck disable=SC2016 # $1 belongs to the hook being written, not to this script
+printf '#!/bin/sh\ngrep -q "Refs #" "$1" || { echo "no issue reference"; exit 1; }\n' > "$d/.githooks/commit-msg.d/10-refs"; chmod +x "$d/.githooks/commit-msg.d/10-refs"
+pack_hook_refuses() { ! commit_with "feat: no reference"; }
+check "a pack hook in commit-msg.d can refuse" pack_hook_refuses
+check "and is given the message file" commit_with "feat: with a reference
+
+Refs #1"
+hook_types="$(sed -n 's/^TYPES="\(.*\)"$/\1/p' "$ROOT/packs/core/files/.githooks/commit-msg")"
+# shellcheck disable=SC2016 # backticks are Markdown in the file being read
+doc_types="$(grep -A3 '^- \*\*Conventional commits:\*\*' "$ROOT/packs/core/instructions.md" | grep -oE '`[a-z]+`' | tr -d '`' | grep -vE '^(fixup)$' | tr '\n' ' ' | sed 's/ $//')"
+check "the hook's types are the ones the instructions list" test "$hook_types" = "$doc_types"
+changelog_types="$(grep -oE 'for t in [a-z ]+;' "$ROOT/packs/release/files/make/release.mk" | sed 's/^for t in //; s/;$//')"
+check "and the ones the release changelog groups by" test "$hook_types" = "$changelog_types"
 
 echo "▶ privacy scan"
 scan_paths=("$ROOT/packs" "$ROOT/docs" "$ROOT/README.md" "$ROOT/bin" "$ROOT/catalog" "$ROOT/plugins" "$ROOT/tools" "$ROOT/.claude-plugin" "$ROOT/.github" "$ROOT/CONTRIBUTING.md" "$ROOT/CLAUDE.md")
