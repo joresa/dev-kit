@@ -24,7 +24,7 @@ it, the date is the day the change was made.
 - cicd-actions: the instructions and the workflow-file rule disagreed on pinning actions. Third-party
   actions are pinned to a commit SHA; GitHub's own to a major version, as the shipped workflows do.
 
-## [0.12.0] — 2026-12-26
+## [0.12.0] — 2026-12-29
 
 The first tagged release.
 
