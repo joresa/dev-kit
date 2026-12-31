@@ -148,7 +148,8 @@ the six commands only when the project has not (`ifeq ($(strip $(CHECK_CMD)),)`)
 pin the CI setup action reads, a lockfile, a path-scoped rule `.claude/rules/stack-<name>.md` with the
 details `instructions.md` points to, and starter code whose check, test and e2e pass on a
 fresh clone: the kit's tests run them. Starter files are `seedOnly`; `make/stack.mk` is kit-owned.
-`stack-node` is the model.
+`stack-node` and `stack-python` are the models. A project installs one stack pack: they all ship
+`make/stack.mk`, so `kit` warns when a second one is added.
 
 ## Catalogs and plugins
 

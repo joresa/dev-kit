@@ -25,15 +25,18 @@
 #     unset, the services targets do nothing; the e2e CI job calls them
 # 14. stack-node: check, test and e2e pass right after install, npm ci accepts the lockfile, the
 #     project's own Makefile value wins; without a stack pack the message shows how to set them
-# 15. after release: make deploy (needs DEPLOY_CMD and env=), the deploy workflow skeleton, the
+# 15. stack-python: check, test and e2e pass right after install with nothing downloaded, .venv is
+#     used when it exists, the project's own Makefile value wins, build output is ignored by git;
+#     a second stack pack warns; the project slug is always a valid package name
+# 16. after release: make deploy (needs DEPLOY_CMD and env=), the deploy workflow skeleton, the
 #     observability checklist and audit dimension, incident and review templates
-# 16. day-one steps: printed by init, written to docs/FIRST_STEPS.md, pack-scoped (a later pack
+# 17. day-one steps: printed by init, written to docs/FIRST_STEPS.md, pack-scoped (a later pack
 #     may replace a step by id), tracked by doctor; `make help` groups targets by pack
-# 17. README quick start: the pack list it shows installs, and check, test and e2e pass with it
-# 18. commit-msg hook: conventional subjects accepted, others refused, git's own commits exempt,
+# 18. README quick start: the pack list it shows installs, and check, test and e2e pass with it
+# 19. commit-msg hook: conventional subjects accepted, others refused, git's own commits exempt,
 #     pack hooks in commit-msg.d run, and the hook's types match the instruction files
-# 19. changelog: a heading for every version, VERSION on top
-# 20. privacy scan: no email addresses, GitHub Project IDs or private terms in shipped content
+# 20. changelog: a heading for every version, VERSION on top
+# 21. privacy scan: no email addresses, GitHub Project IDs or private terms in shipped content
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -534,6 +537,56 @@ d="$WORK/nostack"
 check "without a stack pack, make check shows how to set the commands" bash -c "make --no-print-directory -C '$d' check 2>&1 | grep -q 'Example, in Makefile:  CHECK_CMD = '"
 "$KIT" add stack-node --project "$d" > /dev/null 2>&1
 check "kit add stack-node makes make check pass in an existing project" make --no-print-directory -C "$d" check
+
+echo "▶ stack-python"
+d="$WORK/stackpython"
+"$KIT" init "$d" --name "Stack Python" --repo test-owner/stack-python --packs cicd-actions,stack-python > /dev/null 2>&1
+for f in .python-version pyproject.toml requirements.txt requirements-dev.txt make/stack.mk src/app/main.py e2e/test_health.py; do
+  check "stack-python installs $f" test -s "$d/$f"
+done
+check "pyproject.toml is named after the project" grep -qx 'name = "stack-python"' "$d/pyproject.toml"
+check "the instructions have the stack section" grep -q '^## Stack: Python' "$d/CLAUDE.md"
+check "make dev is set (not run here: it does not exit)" bash -c "make --no-print-directory -n -C '$d' dev | grep -qx 'PYTHONPATH=src python3 -m app.server'"
+if command -v python3 >/dev/null 2>&1; then
+  for t in check test e2e; do
+    check "make $t passes on a fresh install" make --no-print-directory -C "$d" "$t"
+  done
+  py_ignored() { [[ -d "$d/src/app/__pycache__" ]] && ! git -C "$d" status --porcelain -uall | grep -c '__pycache__' > /dev/null; }
+  check "compiled files are ignored by git" py_ignored
+  echo 'def broken(:' > "$d/src/app/broken.py"
+  py_check_fails() { ! make --no-print-directory -C "$d" check > /dev/null 2>&1; }
+  check "make check fails on a syntax error" py_check_fails
+  rm "$d/src/app/broken.py"
+  sed -i.bak 's/"ok"/"down"/' "$d/src/app/main.py"
+  py_target_fails() { ! make --no-print-directory -C "$d" "$1" > /dev/null 2>&1; }
+  check "make test fails when the app is wrong" py_target_fails test
+  check "make e2e fails when the app is wrong" py_target_fails e2e
+  mv "$d/src/app/main.py.bak" "$d/src/app/main.py"
+else
+  echo "  (python3 not installed — the make targets are not run)"
+fi
+mkdir -p "$d/.venv/bin" && : > "$d/.venv/bin/python"
+check "the make targets use .venv when it exists" bash -c "make --no-print-directory -n -C '$d' test | grep -q ' .venv/bin/python -m unittest'"
+echo 9.9 > "$d/.python-version"
+py_wrong_version() { local out; out="$(make --no-print-directory -C "$d" "$1" 2>&1)" && return 1; grep -q 'Python 9.9 not found' <<<"$out"; }
+for t in stack-install stack-lock; do check "make $t refuses a Python other than .python-version" py_wrong_version "$t"; done
+if command -v python3 >/dev/null 2>&1; then
+  python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])' > "$d/.python-version"
+  echo 'some-package==1.0' > "$d/requirements.txt"
+  py_lock_refuses() { local out; out="$(make --no-print-directory -C "$d" stack-lock 2>&1)" && return 1; grep -q 'written by hand' <<<"$out" && grep -qx 'some-package==1.0' "$d/requirements.txt"; }
+  check "make stack-lock keeps a hand-written requirements.txt" py_lock_refuses
+fi
+rm -r "$d/.venv"
+sed -i.bak 's/^TEST_CMD  ?=$/TEST_CMD  ?= echo project-own-test/' "$d/Makefile" && rm "$d/Makefile.bak"
+check "a command set in the project's Makefile wins over the stack pack" bash -c "make --no-print-directory -C '$d' test | grep -qx 'project-own-test'"
+d="$WORK/twostacks"
+"$KIT" init "$d" --name "Café (é)" --repo test-owner/two-stacks --packs stack-node > "$WORK/one-stack.log" 2>&1
+check "one stack pack gives no warning" bash -c "! grep -q 'stack packs' '$WORK/one-stack.log'"
+"$KIT" add stack-python --project "$d" > "$WORK/two-stacks.log" 2>&1
+check "adding a second stack pack warns that only the last one runs" grep -q '2 stack packs (stack-node stack-python): .* run only stack-python' "$WORK/two-stacks.log"
+check "the project slug has no dash at either end" jq -e '.vars.PROJECT_SLUG == "caf"' "$d/.kit/kit.json"
+"$KIT" init "$WORK/noslug" --name "日本" --repo test-owner/no-slug > /dev/null 2>&1
+check "a name with no Latin letters gets the slug app" jq -e '.vars.PROJECT_SLUG == "app"' "$WORK/noslug/.kit/kit.json"
 
 echo "▶ after release"
 d="$WORK/afterrel"

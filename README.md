@@ -20,9 +20,10 @@ make repo-setup            # dry run: what it would create and protect on GitHub
 make repo-setup apply=1    # repository, first push, branch protection
 ```
 
-`stack-node` makes `make check`, `make test` and `make e2e` pass from the first minute. On another
-stack, leave it out and set the three commands in the `Makefile`; until then they answer "not
-set". `--owner` is the GitHub user or team written to `.github/CODEOWNERS`.
+`stack-node` makes `make check`, `make test` and `make e2e` pass from the first minute;
+`stack-python` does the same for Python. On another stack, leave it out and set the three commands
+in the `Makefile`; until then they answer "not set". `--owner` is the GitHub user or team written
+to `.github/CODEOWNERS`.
 
 `kit init` ends by printing the day-one steps: set the three make commands, commit, create and
 protect the repository, run `make board-setup`, open the first issue with `/new-issue` and ship it
@@ -59,6 +60,7 @@ flowchart LR
 | **release** | SemVer release strategy and runbook, `/pre-release-audit` (11 dimensions, GO/NO-GO), `/release`, an operator-steps ledger, hotfix and rollback rules; an observability checklist, an incident issue template and a blameless review template |
 | **hub** | One hub per project in `docs/hub/`, a static site with tabs: Product, Designs, System design, Workflows, QA, CI/CD, Security, Environment and Integrations. Design pages have four parts (Implemented, Accepted, Proposed, Decision log), and the losing options are deleted once you pick one. Diagrams use a dependency-free diagram kit and are stamped as verified against a commit. `/hub` proposes, decides, ships and publishes, to GitHub Pages, a private claude.ai artifact or both (`kit init --hub …`). Includes the design guide, with WCAG 2.1 AA as the minimum |
 | **stack-node** | The first stack pack: a Node starter with no dependencies. Sets `make check`, `make test`, `make e2e` and `make dev`, with a small HTTP app, a unit test, an end-to-end test, `.nvmrc` and a lockfile, so all of them pass right after install |
+| **stack-python** | A Python starter with no dependencies: the same four commands, a small HTTP app, `unittest` unit and end-to-end tests, `.python-version` and lockfiles. `make stack-install` creates `.venv`, and `make stack-lock` refreshes the lockfiles |
 
 Run `bin/kit list` for the current set.
 
@@ -143,7 +145,7 @@ scripts use Node 18+, which Claude Code already requires.
 
 ## Roadmap
 
-- More stacks (Python, mobile), and fuller Node starters (web framework, database)
+- More stacks (mobile), and fuller Node starters (web framework, database)
 - `cicd-jenkins`: self-hosted CI with stage profiles and resource locks
 
 ## License

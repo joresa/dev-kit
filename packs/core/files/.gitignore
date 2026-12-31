@@ -2,6 +2,10 @@ node_modules/
 dist/
 build/
 coverage/
+.venv/
+.venv-lock/
+__pycache__/
+*.egg-info/
 .env
 .env.*
 !.env.example

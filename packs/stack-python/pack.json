@@ -1,0 +1,6 @@
+{
+  "name": "stack-python",
+  "description": "Python starter with no dependencies: sets make check / test / e2e / dev, a small HTTP app with a unit and an end-to-end test, .python-version and lockfiles",
+  "requires": ["core"],
+  "seedOnly": [".python-version", "pyproject.toml", "requirements.txt", "requirements-dev.txt", "src/app/__init__.py", "src/app/main.py", "src/app/server.py", "tests/test_main.py", "e2e/test_health.py"]
+}
